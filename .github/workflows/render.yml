@@ -1,0 +1,65 @@
+name: Render Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      scene:
+        description: "Renderizar apenas uma cena (id). Deixe vazio para todas."
+        required: false
+        default: ""
+  push:
+    branches: [ main ]
+    paths:
+      - "roteiro.json"
+      - "video_generator.py"
+      - ".github/workflows/render.yml"
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system deps (FFmpeg + fonts)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Install Python deps
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Render video
+        env:
+          SCENE: ${{ github.event.inputs.scene }}
+        run: |
+          if [ -n "$SCENE" ]; then
+            python video_generator.py --scene "$SCENE" --output "output/video/era_glacial_cena_${SCENE}.mp4"
+          else
+            python video_generator.py --output "output/video/era_glacial_caverna.mp4"
+          fi
+
+      - name: Upload video artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: era-glacial-video
+          path: output/video/*.mp4
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload scene audios (debug)
+        uses: actions/upload-artifact@v4
+        with:
+          name: era-glacial-audio
+          path: output/audio/*.mp3
+          if-no-files-found: warn
+          retention-days: 7
