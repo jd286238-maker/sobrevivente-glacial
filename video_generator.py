@@ -6,8 +6,10 @@ import math
 import os
 import random
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
 
 import edge_tts
 from PIL import Image, ImageDraw, ImageFont
@@ -18,6 +20,36 @@ AUDIO_DIR = OUT / "audio"
 FRAMES_DIR = OUT / "frames"
 VIDEO_DIR = OUT / "video"
 TMP_DIR = OUT / "tmp"
+
+# Stickman skill (visual palette + real CC0 sound library)
+SKILL_DIR = ROOT / ".opencode" / "skills" / "stickman"
+SKILL_SCRIPTS = SKILL_DIR / "scripts"
+if SKILL_SCRIPTS.exists():
+    sys.path.insert(0, str(SKILL_SCRIPTS))
+
+# Palette from the skill's style bible: dusk purple -> coral -> amber,
+# teal accents and cream light. Restrained flat shapes, warm rim light.
+PAL = {
+    "sky_top": (48, 42, 78),
+    "sky_mid": (150, 84, 108),
+    "sky_horizon": (232, 154, 96),
+    "night_top": (10, 13, 30),
+    "night_mid": (28, 36, 64),
+    "night_horizon": (52, 64, 92),
+    "snow_lit": (238, 232, 222),
+    "snow_shadow": (126, 138, 158),
+    "mountain_day": (96, 78, 104),
+    "mountain_night": (42, 48, 76),
+    "teal_deep": (18, 30, 36),
+    "teal_dark": (26, 44, 50),
+    "teal_mid": (40, 74, 80),
+    "teal_light": (78, 122, 120),
+    "amber": (255, 178, 96),
+    "coral": (240, 112, 90),
+    "cream": (246, 238, 224),
+    "rim": (255, 214, 150),
+    "hud_line": (120, 180, 178),
+}
 
 
 def run(cmd, check=True):
@@ -79,6 +111,7 @@ class SceneMedia:
     audio_path: Path
     duration: float
     sentences: list
+    mix_path: Optional[Path] = None
 
 
 def split_sentences(text):
@@ -97,8 +130,8 @@ def split_sentences(text):
     return parts if parts else [text.strip()]
 
 
-async def synthesize_one(text, voice, rate, out_path):
-    communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
+async def synthesize_one(text, voice, rate, out_path, pitch="+0Hz"):
+    communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate, pitch=pitch)
     await communicate.save(str(out_path))
 
 
@@ -120,6 +153,31 @@ def lerp(a, b, t):
 
 def clamp(v, lo, hi):
     return max(lo, min(hi, v))
+
+
+def mix_color(a, b, t):
+    t = clamp(t, 0.0, 1.0)
+    return (
+        int(lerp(a[0], b[0], t)),
+        int(lerp(a[1], b[1], t)),
+        int(lerp(a[2], b[2], t)),
+    )
+
+
+def vertical_gradient(draw, x0, x1, stops, H):
+    """Paint a multi-stop vertical gradient between two columns."""
+    if len(stops) == 2:
+        stops = [(0.0, stops[0]), (1.0, stops[1])]
+    for y in range(H):
+        tt = y / max(1, H - 1)
+        for i in range(1, len(stops)):
+            p0, c0 = stops[i - 1]
+            p1, c1 = stops[i]
+            if tt <= p1 or i == len(stops) - 1:
+                span = max(1e-6, p1 - p0)
+                col = mix_color(c0, c1, (tt - p0) / span)
+                break
+        draw.line([(x0, y), (x1, y)], fill=col)
 
 
 def draw_text_center(draw, text, y, font, fill=(255, 255, 255), stroke=2, stroke_fill=(0, 0, 0), W=1920):
@@ -170,8 +228,8 @@ def draw_subtitle(draw, text, W, H):
     pad_x, pad_y = 36, 22
     box = [W // 2 - max_line_w // 2 - pad_x, y0 - pad_y, W // 2 + max_line_w // 2 + pad_x, y0 + block_h + pad_y]
     # dark rounded-ish rectangle
-    draw.rectangle(box, fill=(10, 12, 16, 210))
-    draw.rectangle(box, outline=(255, 140, 60, 220), width=2)
+    draw.rectangle(box, fill=(10, 16, 20, 205))
+    draw.rectangle(box, outline=(*PAL["amber"], 220), width=2)
     y = y0
     for line in lines:
         bb = draw.textbbox((0, 0), line, font=FONT_SUB)
@@ -190,9 +248,9 @@ def draw_hud(draw, scene, W):
     box_w, box_h = 420, 120
     x0 = W - box_w - 40
     y0 = 30
-    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(8, 16, 24, 190), outline=(120, 180, 220, 220), width=2)
-    draw.text((x0 + pad, y0 + 14), f"DIA {dia}", font=FONT_HUD, fill=(255, 220, 120))
-    draw.text((x0 + pad, y0 + 54), f"{t_out}°C FORA  /  {t_in:+d}°C DENTRO".replace("+", "+"), font=FONT_SMALL, fill=(210, 235, 255))
+    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(10, 20, 24, 185), outline=(*PAL["hud_line"], 220), width=2)
+    draw.text((x0 + pad, y0 + 14), f"DIA {dia}", font=FONT_HUD, fill=PAL["amber"])
+    draw.text((x0 + pad, y0 + 54), f"{t_out}°C FORA  /  {t_in:+d}°C DENTRO".replace("+", "+"), font=FONT_SMALL, fill=(214, 230, 226))
     # temp bar
     # map -60..+20 to bar
     def t_to_x(t):
@@ -225,26 +283,17 @@ def draw_cave_scene(draw, W, H, scene, t, global_progress):
     nevasca = float(scene.get("nevasca", 0.5))
     fogo = float(scene.get("fogo", 0.0))
 
-    # Sky outside (visible at cave mouth on right side)
+    # Sky outside (visible at cave mouth on right side).
+    # Skill palette: dusk purple -> coral -> amber by day, deep indigo at night.
     if momento == "dia":
-        sky_top = (120, 170, 210)
-        sky_bot = (190, 215, 235)
+        sky_stops = [(0.0, PAL["sky_top"]), (0.55, PAL["sky_mid"]), (1.0, PAL["sky_horizon"])]
+        mountain_col = PAL["mountain_day"]
+        snow_col = PAL["snow_lit"]
     else:
-        sky_top = (10, 18, 35)
-        sky_bot = (30, 45, 70)
-    # draw outside gradient on right portion
-    for y in range(0, H):
-        tt = y / H
-        col = (
-            int(lerp(sky_top[0], sky_bot[0], tt)),
-            int(lerp(sky_top[1], sky_bot[1], tt)),
-            int(lerp(sky_top[2], sky_bot[2], tt)),
-        )
-        draw.line([(int(W * 0.62), y), (W, y)], fill=col)
-
-    # Distant mountains / snow
-    mountain_col = (170, 190, 210) if momento == "dia" else (60, 75, 100)
-    snow_col = (235, 242, 250) if momento == "dia" else (120, 140, 165)
+        sky_stops = [(0.0, PAL["night_top"]), (0.62, PAL["night_mid"]), (1.0, PAL["night_horizon"])]
+        mountain_col = PAL["mountain_night"]
+        snow_col = PAL["snow_shadow"]
+    vertical_gradient(draw, int(W * 0.62), W, sky_stops, H)
     pts = [(int(W*0.62), int(H*0.58)), (int(W*0.72), int(H*0.32)), (int(W*0.82), int(H*0.50)),
            (int(W*0.90), int(H*0.28)), (W, int(H*0.55)), (W, int(H*0.70)), (int(W*0.62), int(H*0.70))]
     draw.polygon(pts, fill=mountain_col)
@@ -253,27 +302,28 @@ def draw_cave_scene(draw, W, H, scene, t, global_progress):
     draw.polygon(caps, fill=snow_col)
     caps2 = [(int(W*0.90), int(H*0.28)), (int(W*0.94), int(H*0.40)), (int(W*0.86), int(H*0.40))]
     draw.polygon(caps2, fill=snow_col)
-    # snowy ground outside
+    # snowy ground outside (warm dusk snow by day, cool blue at night)
     ground_y = int(H * 0.68)
-    draw.rectangle([int(W*0.62), ground_y, W, H], fill=(210, 225, 240) if momento == "dia" else (90, 105, 130))
+    draw.rectangle([int(W*0.62), ground_y, W, H],
+                   fill=PAL["snow_lit"] if momento == "dia" else (78, 92, 118))
 
-    # Cave interior base (slate blue)
-    base = (27, 38, 49)  # #1b2631
+    # Cave interior base: deep teal shadow from the skill palette
+    base = PAL["teal_deep"]
     draw.rectangle([0, 0, int(W * 0.75), H], fill=base)
 
     # cave ceiling and walls shapes
-    wall_dark = (18, 28, 38)
-    wall_mid = (35, 50, 64)
-    wall_light = (50, 68, 86)
+    wall_dark = (16, 28, 34)
+    wall_mid = PAL["teal_dark"]
+    wall_light = PAL["teal_mid"]
     # ceiling
     draw.polygon([(0,0), (int(W*0.78),0), (int(W*0.62), int(H*0.20)), (int(W*0.35), int(H*0.12)), (0, int(H*0.25))], fill=wall_dark)
     # left wall
-    draw.polygon([(0,int(H*0.25)), (int(W*0.18), int(H*0.18)), (int(W*0.22), int(H*0.75)), (0,H)], fill=(22,32,43))
+    draw.polygon([(0,int(H*0.25)), (int(W*0.18), int(H*0.18)), (int(W*0.22), int(H*0.75)), (0,H)], fill=(20,34,40))
     # floor
-    draw.polygon([(0,H), (int(W*0.22), int(H*0.75)), (int(W*0.70), int(H*0.72)), (W, H)], fill=(20,30,40))
+    draw.polygon([(0,H), (int(W*0.22), int(H*0.75)), (int(W*0.70), int(H*0.72)), (W, H)], fill=(17,29,35))
     # cave mouth frame (opening)
     mouth = [(int(W*0.62), int(H*0.20)), (int(W*0.78), int(H*0.10)), (int(W*0.80), int(H*0.70)), (int(W*0.62), int(H*0.72))]
-    draw.polygon(mouth, fill=(15, 22, 30))
+    draw.polygon(mouth, fill=(12, 20, 26))
     # inner edge highlight
     draw.line([(int(W*0.62), int(H*0.20)), (int(W*0.62), int(H*0.72))], fill=wall_light, width=4)
     draw.line([(int(W*0.62), int(H*0.20)), (int(W*0.78), int(H*0.10))], fill=wall_light, width=3)
@@ -294,8 +344,13 @@ def draw_cave_scene(draw, W, H, scene, t, global_progress):
         length = 40 + (i % 3) * 25
         draw.polygon([(x, int(H*0.12)), (x+18, int(H*0.12)), (x+9, int(H*0.12)+length)], fill=(24, 36, 48))
 
+    # warm dusk light spilling through the cave mouth onto the floor
+    if momento == "dia":
+        shaft = [(int(W*0.62), int(H*0.24)), (int(W*0.78), int(H*0.16)),
+                 (int(W*0.52), int(H*0.74)), (int(W*0.36), int(H*0.74))]
+        draw.polygon(shaft, fill=(255, 186, 120, 26))
     # snow drift near entrance inside
-    drift_col = (170, 190, 210) if momento == "dia" else (90, 105, 125)
+    drift_col = PAL["snow_lit"] if momento == "dia" else PAL["snow_shadow"]
     draw.polygon([(int(W*0.55), int(H*0.72)), (int(W*0.70), int(H*0.66)), (int(W*0.78), int(H*0.72)), (int(W*0.62), int(H*0.80))], fill=drift_col)
 
     # fire glow on cave walls
@@ -335,7 +390,7 @@ def draw_cave_scene(draw, W, H, scene, t, global_progress):
         draw.rectangle([int(W*0.50), int(H*0.14), int(W*0.53), int(H*0.24)], fill=(25, 35, 45))
 
     # title small
-    draw.text((40, 30), "ERA GLACIAL: PRESO NUMA CAVERNA", font=FONT_SMALL, fill=(180, 210, 235))
+    draw.text((40, 30), "ERA GLACIAL: PRESO NUMA CAVERNA", font=FONT_SMALL, fill=(196, 214, 208))
 
 
 def draw_fire(draw, W, H, t, intensity):
@@ -401,17 +456,17 @@ def draw_stickman(draw, W, H, scene, t):
         cy = int(H * 0.80)
         head_y = cy - 20
         # draw lying body
-        color = (240, 245, 250)
+        color = PAL["cream"]
         # body horizontal
         draw.line([(cx-50, cy), (cx+40, cy-10)], fill=color, width=5)
         # head
         draw.ellipse([cx-75, cy-25, cx-45, cy+5], outline=color, width=4)
         # hat
-        draw.polygon([(cx-72, cy-18), (cx-48, cy-18), (cx-60, cy-40)], fill=(230, 120, 30))
-        draw.rectangle([cx-74, cy-18, cx-46, cy-12], fill=(255, 180, 70))
+        draw.polygon([(cx-72, cy-18), (cx-48, cy-18), (cx-60, cy-40)], fill=PAL["amber"])
+        draw.rectangle([cx-74, cy-18, cx-46, cy-12], fill=(255, 194, 120))
         # scarf
-        draw.line([(cx-48, cy-10), (cx-30, cy-2)], fill=(200, 40, 40), width=6)
-        draw.line([(cx-30, cy-2), (cx-25, cy+12)], fill=(200, 40, 40), width=5)
+        draw.line([(cx-48, cy-10), (cx-30, cy-2)], fill=PAL["coral"], width=6)
+        draw.line([(cx-30, cy-2), (cx-25, cy+12)], fill=PAL["coral"], width=5)
         # legs
         draw.line([(cx+40, cy-10), (cx+75, cy-18)], fill=color, width=5)
         draw.line([(cx+40, cy-10), (cx+70, cy+5)], fill=color, width=5)
@@ -498,7 +553,7 @@ def draw_stickman(draw, W, H, scene, t):
     shadow_w = 55
     draw.ellipse([cx-shadow_w, cy+35, cx+shadow_w, cy+55], fill=(0,0,0,60))
 
-    color = (240, 245, 250)
+    color = PAL["cream"]
     # legs
     hip_y = cy
     knee_bend = 8 if action in ("caminhando", "saindo") else 0
@@ -530,11 +585,11 @@ def draw_stickman(draw, W, H, scene, t):
 
     # scarf (red)
     scarf_y = neck_y + 5
-    draw.line([(cx + body_lean - 8, scarf_y), (cx + body_lean + 12, scarf_y + 2)], fill=(200, 40, 40), width=7)
+    draw.line([(cx + body_lean - 8, scarf_y), (cx + body_lean + 12, scarf_y + 2)], fill=PAL["coral"], width=7)
     # scarf tail waving
     tail_wave = math.sin(t * 4) * 6
-    draw.line([(cx + body_lean + 10, scarf_y + 2), (cx + body_lean + 28, scarf_y + 18 + tail_wave)], fill=(200, 40, 40), width=6)
-    draw.line([(cx + body_lean + 10, scarf_y + 4), (cx + body_lean + 22, scarf_y + 24 + tail_wave*0.8)], fill=(180, 30, 30), width=5)
+    draw.line([(cx + body_lean + 10, scarf_y + 2), (cx + body_lean + 28, scarf_y + 18 + tail_wave)], fill=PAL["coral"], width=6)
+    draw.line([(cx + body_lean + 10, scarf_y + 4), (cx + body_lean + 22, scarf_y + 24 + tail_wave*0.8)], fill=(214, 88, 72), width=5)
 
     # head
     hr = 16
@@ -546,10 +601,17 @@ def draw_stickman(draw, W, H, scene, t):
     # orange hat
     hat_base_y = head_y - 8
     hat_cx = cx + body_lean
-    draw.polygon([(hat_cx - 18, hat_base_y), (hat_cx + 18, hat_base_y), (hat_cx + 2, hat_base_y - 32)], fill=(235, 120, 30))
-    draw.rectangle([hat_cx - 20, hat_base_y, hat_cx + 20, hat_base_y + 6], fill=(255, 175, 70))
+    draw.polygon([(hat_cx - 18, hat_base_y), (hat_cx + 18, hat_base_y), (hat_cx + 2, hat_base_y - 32)], fill=PAL["amber"])
+    draw.rectangle([hat_cx - 20, hat_base_y, hat_cx + 20, hat_base_y + 6], fill=(255, 194, 120))
     # pompom
-    draw.ellipse([hat_cx - 2, hat_base_y - 38, hat_cx + 10, hat_base_y - 26], fill=(255, 200, 120))
+    draw.ellipse([hat_cx - 2, hat_base_y - 38, hat_cx + 10, hat_base_y - 26], fill=(255, 214, 150))
+
+    # warm rim light from the fire (skill style: lit with care)
+    if float(scene.get("fogo", 0.0)) > 0.05:
+        draw.arc([cx + body_lean - hr, head_y - hr, cx + body_lean + hr, head_y + hr],
+                 start=-75, end=75, fill=(*PAL["rim"], 205), width=2)
+        draw.line([(cx + body_lean + 2, neck_y + 6), (cx + 2, hip_y - 6)],
+                  fill=(*PAL["rim"], 110), width=2)
 
     # small breath in cold (outside or cold scenes)
     if scene.get("momento") == "dia" and scene.get("temperatura_fora", -50) < -35 and action in ("caminhando","olhando","observando","saindo","escutando"):
@@ -651,13 +713,13 @@ def draw_title_card(draw, W, H, scene, t, total_scenes):
     bar_w = 400
     bar_x = (W - bar_w) // 2
     bar_y = H - 40
-    draw.rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + 6], fill=(40, 55, 70))
-    draw.rectangle([bar_x, bar_y, bar_x + int(bar_w * prog), bar_y + 6], fill=(255, 160, 60))
+    draw.rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + 6], fill=(34, 52, 56))
+    draw.rectangle([bar_x, bar_y, bar_x + int(bar_w * prog), bar_y + 6], fill=PAL["amber"])
     # scene counter
     label = f"Cena {scene['id']}/{total_scenes}"
     bbox = draw.textbbox((0, 0), label, font=FONT_SMALL)
     lw = bbox[2] - bbox[0]
-    draw.text(((W-lw)//2, bar_y - 28), label, font=FONT_SMALL, fill=(170, 190, 210))
+    draw.text(((W-lw)//2, bar_y - 28), label, font=FONT_SMALL, fill=(168, 188, 184))
 
 
 def compose_frame(scene, t, scene_duration, total_scenes, global_scene_index, sentence_text):
@@ -673,15 +735,20 @@ def compose_frame(scene, t, scene_duration, total_scenes, global_scene_index, se
     draw_title_card(draw, W, H, scene, t, total_scenes)
     draw_subtitle(draw, sentence_text, W, H)
 
-    # cinematic vignette
+    # cinematic vignette, tinted toward the skill's teal shadows
     vignette = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(vignette, "RGBA")
     for i in range(120):
         alpha = int(0.6 * i)
-        vd.rectangle([i, i, W-i, H-i], outline=(0, 0, 0, alpha))
+        vd.rectangle([i, i, W-i, H-i], outline=(3, 12, 16, alpha))
     # stronger corners via semi-transparent big rectangles
-    vd.rectangle([0, 0, W, 80], fill=(0,0,0,50))
+    vd.rectangle([0, 0, W, 80], fill=(3, 10, 14, 60))
     img = Image.alpha_composite(img, vignette)
+
+    # fine, restrained film grain (skill style bible)
+    noise = Image.effect_noise((W // 2, H // 2), 16).resize((W, H), Image.BILINEAR)
+    grain = Image.merge("RGBA", (noise, noise, noise, Image.new("L", (W, H), 10)))
+    img = Image.alpha_composite(img, grain)
 
     # fade in/out
     fade = 0.5
@@ -722,17 +789,122 @@ def sentence_for_time(sentences, sent_durs, t):
     return sentences[-1] if sentences else ""
 
 
-def build_scene_media(scene, voice, rate, skip_audio=False, min_duration=20.0):
+def polish_audio(src, dst):
+    """Denoise and low-pass the skill mix so nothing hisses; calm, warm level (~-19 LUFS)."""
+    af = (
+        "afftdn=nr=10:nf=-45,"
+        "highpass=f=55,lowpass=f=10000,"
+        "loudnorm=I=-19:TP=-1.5:LRA=6"
+    )
+    run(["ffmpeg", "-y", "-i", str(src), "-af", af,
+         "-ar", "44100", "-ac", "2", str(dst)])
+
+
+def build_scene_mix(sm, use_sfx=True):
+    """Lay narration over the stickman skill's real CC0 sfx (wind, fire, footsteps, bear)."""
+    try:
+        from audio_kit import Mix
+    except Exception as exc:  # numpy/scipy missing or skill not present
+        print(f"        [aviso] sons da skill indisponíveis: {exc}")
+        return None
+
+    scene = sm.scene
+    idx = sm.index
+    dur = float(sm.duration)
+    fogo = clamp(float(scene.get("fogo", 0.0)), 0.0, 1.0)
+    nevasca = clamp(float(scene.get("nevasca", 0.0)), 0.0, 1.0)
+    action = scene.get("acao", "sentado")
+    rnd = random.Random(idx * 13 + 5)
+
+    m = Mix(dur, seed=7 + idx)
+    # Voice sits dry on top; effects are ducked under it automatically.
+    m.voice(str(sm.audio_path), at=0.5, gain_db=-3.5)
+
+    if use_sfx:
+        # Low, restrained ambience. Wind leaks in from the cave mouth by day;
+        # the room tone keeps the cave alive at night.
+        wind_lvl = 0.04 + 0.14 * nevasca
+        m.wind_bed([(0, wind_lvl * 0.6), (1.2, wind_lvl),
+                    (max(1.3, dur - 1.2), wind_lvl), (dur, wind_lvl * 0.4)])
+        m.room_bed([(0, 0.30 + 0.10 * fogo), (dur, 0.30 + 0.10 * fogo)])
+        m.drone([(0, 0.07 + 0.05 * fogo), (dur, 0.05 + 0.05 * fogo)])
+
+        # Fire crackle: short low bursts, never bright.
+        if fogo > 0.05:
+            t = 0.4
+            while t < dur - 0.3:
+                t += rnd.uniform(0.16, 0.55) / max(0.25, fogo)
+                if t >= dur - 0.3:
+                    break
+                g = rnd.uniform(0.025, 0.06) * fogo
+                d1 = rnd.uniform(0.06, 0.12)
+                m.nb(t, 550, 2400, d1, 0.002, d1 * 0.45, g)
+                if rnd.random() < 0.18:
+                    d2 = rnd.uniform(0.08, 0.14)
+                    m.nb(t + 0.02, 200, 700, d2, 0.003, d2 * 0.5, g * 0.8)
+            if rnd.random() < 0.6:
+                m.sfx("cloth1", rnd.uniform(0.6, max(0.7, dur - 1)), .72, 1900, 0.035 * fogo, rnd.uniform(-.2, .2), .2)
+
+        # Footfalls for the walking scenes (low, soft, ~.03 s before contact).
+        if action in ("caminhando", "saindo"):
+            t = 0.7
+            while t < dur - 0.6:
+                pan = -0.3 if int(t * 2) % 2 == 0 else 0.3
+                m.step(t, pan=pan, g=0.075, surface="concrete")
+                t += 0.55
+
+        # Building / feeding the fire: muted wood and soft impacts.
+        if action == "construindo":
+            t = 1.0
+            while t < dur - 0.8:
+                m.sfx("impactwood-medium-000", t, .55, 900, 0.11, rnd.uniform(-.3, .3), .3)
+                t += rnd.uniform(1.4, 2.4)
+        elif action in ("fogueira", "cozinhando"):
+            t = 1.2
+            while t < dur - 0.8:
+                m.sfx("impactsoft-heavy-001", t, .5, 500, 0.07, rnd.uniform(-.2, .2), .25)
+                t += rnd.uniform(1.8, 3.0)
+        elif action == "bebendo":
+            m.splash(min(dur * 0.55, max(0.6, dur - 2.0)), g=0.15)
+        elif action == "dormindo":
+            m.sigh(min(dur * 0.5, max(0.8, dur - 2.0)), g=0.10)
+
+        # Cave ice creaks on the colder, tenser nights.
+        if scene.get("momento") == "noite" and nevasca > 0.5:
+            for tc in (dur * 0.3, dur * 0.72):
+                if tc < dur - 1:
+                    m.sfx("creak2", tc, .58, 1500, 0.10, rnd.uniform(-.2, .2), .45)
+
+        # The short-faced bear: low body, heavy footfalls, a growl.
+        if scene.get("urso"):
+            m.sfx("impactsoft-heavy-000", max(1.0, dur * 0.2), .38, 170, 0.30, -.25, .35)
+            m.nb(max(1.2, dur * 0.35), 55, 340, 1.4, 0.2, 0.9, 0.12, -.15)
+            for th in (dur * 0.55, dur * 0.82):
+                if th < dur - 0.9:
+                    m.sfx("impactwood-heavy-001", th, .42, 650, 0.16, .25, .4)
+
+        # Storm thunder far outside when the blizzard is at its worst.
+        if nevasca > 0.85 and rnd.random() < 0.5:
+            m.thunder(rnd.uniform(0.8, max(1.0, dur * 0.5)), g=0.12, pan=-.3)
+
+    raw = TMP_DIR / f"scene_{idx:02d}_mix_raw.wav"
+    out = AUDIO_DIR / f"scene_{idx:02d}.wav"
+    m.write(str(raw))
+    polish_audio(raw, out)
+    return out
+
+
+def build_scene_media(scene, voice, rate, pitch="+0Hz", skip_audio=False, min_duration=20.0):
     idx = scene["id"]
     audio_path = AUDIO_DIR / f"scene_{idx:02d}.mp3"
     # generate TTS if missing
     if not skip_audio and (not audio_path.exists() or audio_path.stat().st_size == 0):
-        asyncio.run(synthesize_one(scene["narracao"], voice, rate, audio_path))
+        asyncio.run(synthesize_one(scene["narracao"], voice, rate, audio_path, pitch=pitch))
     if not audio_path.exists():
         raise FileNotFoundError(f"Áudio não encontrado para cena {idx}: {audio_path}. Gere o áudio (sem --skip-audio) primeiro.")
     duration = ffprobe_duration(audio_path)
     # pad so narration breathes; enforce minimum scene duration for pacing
-    duration_padded = max(duration + 0.8, min_duration)
+    duration_padded = max(duration + 1.3, min_duration)
     sentences = split_sentences(scene["narracao"])
     return SceneMedia(index=idx, scene=scene, audio_path=audio_path, duration=duration_padded, sentences=sentences)
 
@@ -758,18 +930,23 @@ def render_scene_video(sm: SceneMedia, fps, total_scenes, keep_frames=False):
         frame_path = scene_dir / f"frame_{frame_i:05d}.jpg"
         img.save(frame_path, quality=92)
 
-    # build video segment: image sequence + audio, with padding
+    # build video segment: image sequence + audio (skill mix when available)
     segment_path = TMP_DIR / f"scene_{idx:02d}.mp4"
-    # Use ffmpeg to combine frames and audio; pad audio with silence to match duration
+    has_mix = sm.mix_path is not None and sm.mix_path.exists()
+    audio_in = sm.mix_path if has_mix else sm.audio_path
     cmd = [
         "ffmpeg", "-y",
         "-framerate", str(fps),
         "-i", str(scene_dir / "frame_%05d.jpg"),
-        "-i", str(sm.audio_path),
-        "-af", f"apad=whole_dur={sm.duration:.3f}",
+        "-i", str(audio_in),
+    ]
+    if not has_mix:
+        # narration only: pad with silence to the scene duration
+        cmd += ["-af", f"apad=whole_dur={sm.duration:.3f}"]
+    cmd += [
         "-map", "0:v", "-map", "1:a",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-        "-pix_fmt", "yuv420p",
+        "-pix_fmt", "yuv420p", "-r", str(fps), "-s", "1920x1080",
         "-c:a", "aac", "-b:a", "192k",
         "-t", f"{sm.duration:.3f}",
         "-movflags", "+faststart",
@@ -817,6 +994,10 @@ def main():
     parser.add_argument("--to-scene", type=int, default=None, help="Ir até a cena N")
     parser.add_argument("--skip-audio", action="store_true", help="Não gerar áudio (usar existente)")
     parser.add_argument("--keep-frames", action="store_true", help="Manter frames (debug)")
+    parser.add_argument("--no-sfx", action="store_true", help="Só narração (sem ambiência/sons da skill)")
+    parser.add_argument("--voice", default=None, help="Voz edge-tts (sobrescreve o roteiro)")
+    parser.add_argument("--rate", default=None, help="Velocidade da voz, ex: -12%%")
+    parser.add_argument("--pitch", default=None, help="Tom da voz, ex: -2Hz")
     parser.add_argument("--min-scene-duration", type=float, default=20.0, help="Duração mínima por cena (s)")
     parser.add_argument("--output", default="output/video/era_glacial_caverna.mp4", help="Arquivo de saída")
     args = parser.parse_args()
@@ -827,8 +1008,10 @@ def main():
     data = load_script(script_path)
     scenes = data["cenas"]
     fps = int(data.get("fps", 30))
-    voice = data.get("voz", "pt-BR-AntonioNeural")
-    rate = data.get("velocidade_voz", "+5%")
+    voice = args.voice or data.get("voz", "pt-BR-AntonioNeural")
+    rate = args.rate or data.get("velocidade_voz", "-12%")
+    pitch = args.pitch or data.get("tom_voz", "-2Hz")
+    use_sfx = (not args.no_sfx) and bool(data.get("efeitos_sonoros", True))
     total_scenes = len(scenes)
 
     # filter
@@ -844,14 +1027,18 @@ def main():
         raise SystemExit("Nenhuma cena selecionada.")
 
     print(f"Roteiro: {data['titulo']}")
-    print(f"Cenas: {len(scenes)} | FPS: {fps} | Voz: {voice} ({rate})")
+    print(f"Cenas: {len(scenes)} | FPS: {fps} | 1920x1080 | Voz: {voice} ({rate} {pitch})")
+    print(f"Sons da skill: {'ligados' if use_sfx else 'desligados'}")
 
-    # 1) audio + durations
+    # 1) audio (narration + skill mix) + durations
     media_list = []
     for scene in scenes:
         print(f"[AUDIO] Cena {scene['id']:02d} - {scene['acao']}")
-        sm = build_scene_media(scene, voice, rate, skip_audio=args.skip_audio, min_duration=args.min_scene_duration)
-        print(f"        duração: {sm.duration:.2f}s")
+        sm = build_scene_media(scene, voice, rate, pitch=pitch, skip_audio=args.skip_audio,
+                               min_duration=args.min_scene_duration)
+        if use_sfx:
+            sm.mix_path = build_scene_mix(sm, use_sfx=True)
+        print(f"        duração: {sm.duration:.2f}s | áudio: {sm.mix_path.name if sm.mix_path else sm.audio_path.name}")
         media_list.append(sm)
 
     # 2) render scenes

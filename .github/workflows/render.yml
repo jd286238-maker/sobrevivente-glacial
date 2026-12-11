@@ -7,17 +7,35 @@ on:
         description: "Renderizar apenas uma cena (id). Deixe vazio para todas."
         required: false
         default: ""
+      voice:
+        description: "Voz edge-tts (vazio = usar roteiro). Ex: pt-BR-AntonioNeural"
+        required: false
+        default: ""
+      rate:
+        description: "Velocidade da voz (vazio = usar roteiro). Ex: -12%"
+        required: false
+        default: ""
+      pitch:
+        description: "Tom da voz (vazio = usar roteiro). Ex: -2Hz"
+        required: false
+        default: ""
+      sfx:
+        description: "Sons/ambiência da skill (true ou false)"
+        required: false
+        default: "true"
   push:
     branches: [ main ]
     paths:
       - "roteiro.json"
       - "video_generator.py"
+      - "requirements.txt"
       - ".github/workflows/render.yml"
+      - ".opencode/skills/stickman/**"
 
 jobs:
   render:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
 
     steps:
       - name: Checkout
@@ -38,15 +56,39 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
+      - name: Check skill sound library
+        run: |
+          test -d .opencode/skills/stickman/sfx
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, ".opencode/skills/stickman/scripts")
+          import audio_kit
+          print("skill audio_kit ok; sfx dir:", audio_kit.SFX_DIR)
+          print("sfx files:", len(list(audio_kit.SFX_DIR.glob("*.ogg"))))
+          PY
+
       - name: Render video
         env:
           SCENE: ${{ github.event.inputs.scene }}
+          VOICE: ${{ github.event.inputs.voice }}
+          RATE: ${{ github.event.inputs.rate }}
+          PITCH: ${{ github.event.inputs.pitch }}
+          SFX: ${{ github.event.inputs.sfx }}
         run: |
-          if [ -n "$SCENE" ]; then
-            python video_generator.py --scene "$SCENE" --output "output/video/era_glacial_cena_${SCENE}.mp4"
+          set -euo pipefail
+          ARGS=()
+          if [ -n "${SCENE}" ]; then ARGS+=(--scene "${SCENE}"); fi
+          if [ -n "${VOICE}" ]; then ARGS+=(--voice "${VOICE}"); fi
+          if [ -n "${RATE}" ]; then ARGS+=(--rate "${RATE}"); fi
+          if [ -n "${PITCH}" ]; then ARGS+=(--pitch "${PITCH}"); fi
+          if [ "${SFX}" = "false" ]; then ARGS+=(--no-sfx); fi
+
+          if [ -n "${SCENE}" ]; then
+            OUT="output/video/era_glacial_cena_${SCENE}.mp4"
           else
-            python video_generator.py --output "output/video/era_glacial_caverna.mp4"
+            OUT="output/video/era_glacial_caverna.mp4"
           fi
+          python video_generator.py ${ARGS[@]+"${ARGS[@]}"} --output "${OUT}"
 
       - name: Upload video artifact
         uses: actions/upload-artifact@v4
@@ -56,10 +98,12 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
-      - name: Upload scene audios (debug)
+      - name: Upload scene audio (debug)
         uses: actions/upload-artifact@v4
         with:
           name: era-glacial-audio
-          path: output/audio/*.mp3
+          path: |
+            output/audio/*.mp3
+            output/audio/*.wav
           if-no-files-found: warn
           retention-days: 7
