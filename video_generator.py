@@ -119,7 +119,9 @@ class SceneMedia:
     audio_path: Path
     duration: float
     sentences: list
+    audio_duration: float = 0.0
     mix_path: Optional[Path] = None
+    voice_start: float = 0.0
 
 
 def split_sentences(text):
@@ -222,23 +224,29 @@ def draw_hud(draw, scene, w):
     t_out = scene["temperatura_fora"]
     t_in = scene["temperatura_dentro"]
     pad = 16
-    box_w, box_h = 420, 120
-    x0 = w - box_w - 40
+    box_w, box_h = 420, 132
+    x0 = 40
     y0 = 30
-    draw.rectangle([x0, y0, x0 + box_w, y0 + box_h], fill=(10, 20, 24, 190), outline=(*PAL["hud_line"], 220), width=2)
-    draw.text((x0 + pad, y0 + 14), f"DIA {dia}", font=FONT_HUD, fill=PAL["amber"])
-    draw.text((x0 + pad, y0 + 54), f"{t_out}°C FORA  /  {t_in:+d}°C DENTRO", font=FONT_SMALL, fill=(214, 230, 226))
+    # painel explicativo esquerdo (HUD)
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=14, fill=(14, 30, 36, 225), outline=(*PAL["hud_line"], 230), width=3)
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 44], radius=14, fill=(20, 46, 52, 235))
+    draw.rectangle([x0, y0 + 30, x0 + box_w, y0 + 44], fill=(20, 46, 52, 235))
+    draw.text((x0 + pad, y0 + 9), f"DIA {dia}  •  SOBREVIVÊNCIA", font=FONT_HUD, fill=PAL["amber"])
+    draw.text((x0 + pad, y0 + 58), f"FORA: {t_out}°C", font=FONT_SMALL, fill=(160, 205, 255))
+    draw.text((x0 + pad + 190, y0 + 58), f"DENTRO: {t_in:+d}°C", font=FONT_SMALL, fill=(255, 196, 140))
 
     def t_to_x(t):
         return x0 + pad + int((clamp(t, -60, 20) + 60) / 80 * (box_w - 2 * pad))
 
-    bar_y = y0 + 92
-    draw.rectangle([x0 + pad, bar_y, x0 + box_w - pad, bar_y + 10], fill=(35, 45, 60))
+    bar_y = y0 + 96
+    draw.rounded_rectangle([x0 + pad, bar_y, x0 + box_w - pad, bar_y + 12], radius=6, fill=(35, 45, 60))
     xo = t_to_x(t_out)
     xi = t_to_x(t_in)
-    draw.rectangle([x0 + pad, bar_y, xo, bar_y + 10], fill=(90, 150, 255))
-    draw.rectangle([xo - 2, bar_y - 4, xo + 2, bar_y + 14], fill=(180, 220, 255))
-    draw.rectangle([xi - 2, bar_y - 4, xi + 2, bar_y + 14], fill=(255, 160, 90))
+    draw.rounded_rectangle([x0 + pad, bar_y, xo, bar_y + 12], radius=6, fill=(90, 150, 255))
+    draw.ellipse([xo - 7, bar_y - 2, xo + 7, bar_y + 14], fill=(210, 235, 255), outline=(40, 60, 90))
+    draw.ellipse([xi - 7, bar_y - 2, xi + 7, bar_y + 14], fill=PAL["amber"], outline=(90, 50, 20))
+    draw.text((x0 + pad, bar_y + 16), "frio mortal", font=FONT_SMALL, fill=(150, 175, 195))
+    draw.text((x0 + box_w - pad - 80, bar_y + 16), "abrigo", font=FONT_SMALL, fill=(150, 175, 195))
 
 
 def draw_snow_particles(draw, w, h, intensity, t, seed=0):
@@ -259,56 +267,107 @@ def draw_cave_scene(draw, w, h, scene, t):
     nevasca = float(scene.get("nevasca", 0.5))
     fogo = float(scene.get("fogo", 0.0))
 
-    # Céu externo (paleta skill)
-    if momento == "dia":
-        sky = [(0.0, PAL["sky_top"]), (0.55, PAL["sky_mid"]), (1.0, PAL["sky_horizon"])]
-        mountain_col = PAL["mountain_day"]
-        snow_col = PAL["snow_lit"]
-    else:
-        sky = [(0.0, PAL["night_top"]), (0.62, PAL["night_mid"]), (1.0, PAL["night_horizon"])]
-        mountain_col = PAL["mountain_night"]
-        snow_col = PAL["snow_shadow"]
-    vertical_gradient(draw, int(w * 0.62), w, sky, h)
-    pts = [(int(w * 0.62), int(h * 0.58)), (int(w * 0.72), int(h * 0.32)), (int(w * 0.82), int(h * 0.50)),
-           (int(w * 0.90), int(h * 0.28)), (w, int(h * 0.55)), (w, int(h * 0.70)), (int(w * 0.62), int(h * 0.70))]
-    draw.polygon(pts, fill=mountain_col)
-    draw.polygon([(int(w * 0.72), int(h * 0.32)), (int(w * 0.76), int(h * 0.42)), (int(w * 0.68), int(h * 0.42))], fill=snow_col)
-    draw.polygon([(int(w * 0.90), int(h * 0.28)), (int(w * 0.94), int(h * 0.40)), (int(w * 0.86), int(h * 0.40))], fill=snow_col)
-    ground_y = int(h * 0.68)
-    draw.rectangle([int(w * 0.62), ground_y, w, h], fill=PAL["snow_lit"] if momento == "dia" else (78, 92, 118))
+    # Fundo base 2D limpo (caverna) - sem blocos claros soltos
+    draw.rectangle([0, 0, w, h], fill=PAL["teal_deep"])
 
-    # Interior da caverna (teal da skill)
-    draw.rectangle([0, 0, int(w * 0.75), h], fill=PAL["teal_deep"])
     wall_dark = (16, 28, 34)
     wall_mid = PAL["teal_dark"]
     wall_light = PAL["teal_mid"]
-    draw.polygon([(0, 0), (int(w * 0.78), 0), (int(w * 0.62), int(h * 0.20)), (int(w * 0.35), int(h * 0.12)), (0, int(h * 0.25))], fill=wall_dark)
-    draw.polygon([(0, int(h * 0.25)), (int(w * 0.18), int(h * 0.18)), (int(w * 0.22), int(h * 0.75)), (0, h)], fill=(20, 34, 40))
-    draw.polygon([(0, h), (int(w * 0.22), int(h * 0.75)), (int(w * 0.70), int(h * 0.72)), (w, h)], fill=(17, 29, 35))
-    mouth = [(int(w * 0.62), int(h * 0.20)), (int(w * 0.78), int(h * 0.10)), (int(w * 0.80), int(h * 0.70)), (int(w * 0.62), int(h * 0.72))]
-    draw.polygon(mouth, fill=(12, 20, 26))
-    draw.line([(int(w * 0.62), int(h * 0.20)), (int(w * 0.62), int(h * 0.72))], fill=wall_light, width=4)
-    draw.line([(int(w * 0.62), int(h * 0.20)), (int(w * 0.78), int(h * 0.10))], fill=wall_light, width=3)
+    # teto
+    draw.polygon([(0, 0), (w, 0), (w, int(h * 0.12)), (int(w * 0.72), int(h * 0.17)), (int(w * 0.35), int(h * 0.11)), (0, int(h * 0.24))], fill=wall_dark)
+    # parede esquerda
+    draw.polygon([(0, int(h * 0.24)), (int(w * 0.20), int(h * 0.16)), (int(w * 0.26), int(h * 0.74)), (0, h)], fill=(20, 34, 40))
+    # chão da caverna
+    draw.polygon([(0, h), (int(w * 0.26), int(h * 0.74)), (w, int(h * 0.74)), (w, h)], fill=(17, 29, 35))
 
-    rnd = random.Random(42)
-    for i in range(18):
-        rx = rnd.randint(30, int(w * 0.60))
-        ry = rnd.randint(int(h * 0.15), int(h * 0.78))
-        rw = rnd.randint(40, 140)
-        rh = rnd.randint(20, 60)
-        draw.ellipse([rx, ry, rx + rw, ry + rh], outline=wall_mid if i % 2 == 0 else wall_dark, width=2)
-
-    for i in range(10):
-        x = int(w * 0.08) + i * int(w * 0.05)
-        length = 40 + (i % 3) * 25
-        draw.polygon([(x, int(h * 0.12)), (x + 18, int(h * 0.12)), (x + 9, int(h * 0.12) + length)], fill=(24, 36, 48))
+    # Boca da caverna (abertura única) com céu/montanhas contidos dentro
+    mouth_outer = [(int(w * 0.66), int(h * 0.22)), (int(w * 0.84), int(h * 0.11)), (int(w * 0.86), int(h * 0.74)), (int(w * 0.66), int(h * 0.74))]
+    mouth_inner = [(int(w * 0.675), int(h * 0.26)), (int(w * 0.82), int(h * 0.16)), (int(w * 0.835), int(h * 0.72)), (int(w * 0.675), int(h * 0.72))]
+    draw.polygon(mouth_outer, fill=(12, 20, 26))
 
     if momento == "dia":
-        shaft = [(int(w * 0.62), int(h * 0.24)), (int(w * 0.78), int(h * 0.16)),
+        sky = [(0.0, (110, 126, 170)), (0.55, (170, 140, 150)), (1.0, (205, 166, 132))]
+        mountain_col = (86, 78, 102)
+        snow_col = (196, 204, 214)
+        ground_col = (148, 158, 172)
+    else:
+        sky = [(0.0, PAL["night_top"]), (0.62, PAL["night_mid"]), (1.0, (74, 84, 112))]
+        mountain_col = (52, 60, 92)
+        snow_col = (120, 132, 152)
+        ground_col = (74, 86, 108)
+
+    top_y, bot_y = mouth_inner[0][1], mouth_inner[3][1]
+    for y in range(top_y, bot_y + 1):
+        tt = (y - top_y) / max(1, (bot_y - top_y))
+        col = sky[-1][1]
+        for i in range(1, len(sky)):
+            p0, c0 = sky[i - 1]; p1, c1 = sky[i]
+            if tt <= p1 or i == len(sky) - 1:
+                span = max(1e-6, p1 - p0)
+                col = mix_color(c0, c1, (tt - p0) / span)
+                break
+        trow = (y - top_y) / max(1, (bot_y - top_y))
+        xl = int(lerp(mouth_inner[0][0], mouth_inner[3][0], trow))
+        xr = int(lerp(mouth_inner[1][0], mouth_inner[2][0], trow))
+        if xr > xl:
+            draw.line([(xl, y), (xr, y)], fill=col)
+
+    # montanhas/solo apenas dentro da abertura
+    mbase_y = int(h * 0.72)
+    mpts = [(int(w * 0.675), int(h * 0.60)), (int(w * 0.73), int(h * 0.42)), (int(w * 0.775), int(h * 0.53)),
+            (int(w * 0.835), int(h * 0.46)), (int(w * 0.835), mbase_y), (int(w * 0.675), mbase_y)]
+    draw.polygon(mpts, fill=mountain_col)
+    draw.polygon([(int(w * 0.73), int(h * 0.42)), (int(w * 0.748), int(h * 0.48)), (int(w * 0.712), int(h * 0.48))], fill=snow_col)
+    draw.rectangle([int(w * 0.675), int(h * 0.66), int(w * 0.835), mbase_y], fill=ground_col)
+    # re-pintar estrutura para garantir clip limpo (2D)
+    draw.polygon([(0, 0), (w, 0), (w, int(h * 0.12)), (int(w * 0.72), int(h * 0.17)), (int(w * 0.35), int(h * 0.11)), (0, int(h * 0.24))], fill=wall_dark)
+    draw.polygon([(0, int(h * 0.24)), (int(w * 0.20), int(h * 0.16)), (int(w * 0.26), int(h * 0.74)), (0, h)], fill=(20, 34, 40))
+    draw.polygon([(0, h), (int(w * 0.26), int(h * 0.74)), (w, int(h * 0.74)), (w, h)], fill=(17, 29, 35))
+    draw.polygon(mouth_outer, fill=(12, 20, 26))
+    for y in range(top_y, bot_y + 1):
+        tt = (y - top_y) / max(1, (bot_y - top_y))
+        col = sky[-1][1]
+        for i in range(1, len(sky)):
+            p0, c0 = sky[i - 1]; p1, c1 = sky[i]
+            if tt <= p1 or i == len(sky) - 1:
+                span = max(1e-6, p1 - p0)
+                col = mix_color(c0, c1, (tt - p0) / span)
+                break
+        trow = (y - top_y) / max(1, (bot_y - top_y))
+        xl = int(lerp(mouth_inner[0][0], mouth_inner[3][0], trow))
+        xr = int(lerp(mouth_inner[1][0], mouth_inner[2][0], trow))
+        if xr > xl:
+            draw.line([(xl, y), (xr, y)], fill=col)
+    draw.polygon(mpts, fill=mountain_col)
+    draw.polygon([(int(w * 0.73), int(h * 0.42)), (int(w * 0.748), int(h * 0.48)), (int(w * 0.712), int(h * 0.48))], fill=snow_col)
+    draw.rectangle([int(w * 0.675), int(h * 0.66), int(w * 0.835), mbase_y], fill=ground_col)
+    draw.line([mouth_inner[0], mouth_inner[3]], fill=wall_light, width=5)
+    draw.line([mouth_inner[0], mouth_inner[1]], fill=wall_light, width=4)
+
+    # detalhes rochosos sutis
+    rnd = random.Random(42)
+    for i in range(12):
+        rx = rnd.randint(30, int(w * 0.58))
+        ry = rnd.randint(int(h * 0.16), int(h * 0.72))
+        rw = rnd.randint(50, 160)
+        rh = rnd.randint(18, 50)
+        draw.ellipse([rx, ry, rx + rw, ry + rh], outline=wall_mid if i % 2 == 0 else wall_dark, width=2)
+
+    # estalactites discretas
+    for i in range(8):
+        x = int(w * 0.10) + i * int(w * 0.06)
+        length = 28 + (i % 3) * 18
+        draw.polygon([(x, int(h * 0.16)), (x + 14, int(h * 0.16)), (x + 7, int(h * 0.16) + length)], fill=(24, 36, 48))
+
+    # feixe de luz diurno
+    if momento == "dia":
+        shaft = [(int(w * 0.67), int(h * 0.26)), (int(w * 0.80), int(h * 0.18)),
                  (int(w * 0.52), int(h * 0.74)), (int(w * 0.36), int(h * 0.74))]
-        draw.polygon(shaft, fill=(255, 186, 120, 28))
-    drift_col = PAL["snow_lit"] if momento == "dia" else PAL["snow_shadow"]
-    draw.polygon([(int(w * 0.55), int(h * 0.72)), (int(w * 0.70), int(h * 0.66)), (int(w * 0.78), int(h * 0.72)), (int(w * 0.62), int(h * 0.80))], fill=drift_col)
+        draw.polygon(shaft, fill=(255, 186, 120, 24))
+
+    # neve acumulada na entrada (suave, não branca pura)
+    drift_col = (185, 196, 206) if momento == "dia" else (118, 130, 150)
+    draw.polygon([(int(w * 0.58), int(h * 0.74)), (int(w * 0.68), int(h * 0.69)), (int(w * 0.80), int(h * 0.72)), (int(w * 0.72), int(h * 0.78))], fill=drift_col)
 
     # Brilho quente da fogueira (rim/warm light da skill)
     if fogo > 0.01:
@@ -337,7 +396,13 @@ def draw_cave_scene(draw, w, h, scene, t):
     if day >= 13:
         draw.rectangle([int(w * 0.50), int(h * 0.14), int(w * 0.53), int(h * 0.24)], fill=(25, 35, 45))
 
-    draw.text((40, 30), "ERA GLACIAL: PRESO NUMA CAVERNA", font=FONT_SMALL, fill=(196, 214, 208))
+    # painel explicativo de cena (limpo, 2D)
+    acao = scene.get("acao", "").upper()
+    momento = scene.get("momento", "").upper()
+    info = f"CENA: {acao}  •  {momento}  •  NEVE: {int(float(scene.get('nevasca',0))*100)}%  •  FOGO: {int(float(scene.get('fogo',0))*100)}%"
+    box = [40, 176, 40 + 760, 214]
+    draw.rounded_rectangle(box, radius=10, fill=(12, 26, 30, 185), outline=(90, 140, 140, 180), width=2)
+    draw.text((56, 184), info, font=FONT_SMALL, fill=(210, 228, 224))
 
 
 def draw_fire(draw, w, h, t, intensity):
@@ -787,8 +852,10 @@ def build_scene_mix(sm, use_sfx=True):
     action = scene.get("acao", "sentado")
     rnd = random.Random(idx * 13 + 5)
 
+    voice_at = 0.5
     m = Mix(dur, seed=7 + idx)
-    m.voice(str(sm.audio_path), at=0.5, gain_db=-3.5)
+    m.voice(str(sm.audio_path), at=voice_at, gain_db=-3.5)
+    sm.voice_start = voice_at
 
     if use_sfx:
         # Ambiência: vento (nevasca) + tom de caverna + drone baixo
@@ -869,10 +936,10 @@ def build_scene_media(scene, voice, rate, pitch="+0Hz", skip_audio=False, min_du
         asyncio.run(synthesize_one(scene["narracao"], voice, rate, audio_path, pitch=pitch))
     if not audio_path.exists():
         raise FileNotFoundError(f"Áudio não encontrado para cena {idx}: {audio_path}. Gere o áudio (sem --skip-audio) primeiro.")
-    duration = ffprobe_duration(audio_path)
-    duration_padded = max(duration + 1.3, min_duration)
+    audio_duration = ffprobe_duration(audio_path)
+    duration_padded = max(audio_duration + 1.3, min_duration)
     sentences = split_sentences(scene["narracao"])
-    return SceneMedia(index=idx, scene=scene, audio_path=audio_path, duration=duration_padded, sentences=sentences)
+    return SceneMedia(index=idx, scene=scene, audio_path=audio_path, duration=duration_padded, sentences=sentences, audio_duration=audio_duration)
 
 
 def render_scene_video(sm: SceneMedia, fps, total_scenes, keep_frames=False):
@@ -885,12 +952,19 @@ def render_scene_video(sm: SceneMedia, fps, total_scenes, keep_frames=False):
     scene_dir.mkdir(parents=True, exist_ok=True)
 
     sentences = sm.sentences
-    sent_durs = allocate_sentence_durations(sentences, sm.duration)
+    # sincroniza legenda ao tempo real da fala (respeita delay do mix)
+    voice_start = float(getattr(sm, "voice_start", 0.0) or 0.0)
+    speech_window = min(sm.audio_duration, max(0.0, sm.duration - voice_start))
+    sent_durs = allocate_sentence_durations(sentences, max(0.5, speech_window))
     total_frames = int(math.ceil(sm.duration * fps))
 
     for frame_i in range(total_frames):
         t = frame_i / fps
-        sent_text = sentence_for_time(sentences, sent_durs, t)
+        speech_t = t - voice_start
+        if 0 <= speech_t <= speech_window:
+            sent_text = sentence_for_time(sentences, sent_durs, min(speech_t, max(0.0, speech_window - 0.01)))
+        else:
+            sent_text = ""  # sem fala = sem legenda fora de sincronia
         img = compose_frame(scene, t, sm.duration, total_scenes, sent_text)
         img.save(scene_dir / f"frame_{frame_i:05d}.jpg", quality=92)
 
