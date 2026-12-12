@@ -399,8 +399,12 @@ def draw_cave_scene(draw, w, h, scene, t):
     # painel explicativo de cena (limpo, 2D)
     acao = scene.get("acao", "").upper()
     momento = scene.get("momento", "").upper()
-    info = f"CENA: {acao}  •  {momento}  •  NEVE: {int(float(scene.get('nevasca',0))*100)}%  •  FOGO: {int(float(scene.get('fogo',0))*100)}%"
-    box = [40, 176, 40 + 760, 214]
+    cenario = scene.get("cenario_titulo", "ERA GLACIAL: SOBREVIVÊNCIA")
+    info = f"{cenario}  •  {acao}  •  {momento}  •  NEVE: {int(float(scene.get('nevasca',0))*100)}%  •  FOGO: {int(float(scene.get('fogo',0))*100)}%"
+    # ajustar largura dinamicamente
+    tw = draw.textbbox((0,0), info, font=FONT_SMALL)
+    bw = min(w - 80, (tw[2]-tw[0]) + 32)
+    box = [40, 176, 40 + bw, 214]
     draw.rounded_rectangle(box, radius=10, fill=(12, 26, 30, 185), outline=(90, 140, 140, 180), width=2)
     draw.text((56, 184), info, font=FONT_SMALL, fill=(210, 228, 224))
 
