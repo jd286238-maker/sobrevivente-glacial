@@ -109,7 +109,7 @@ def init_fonts():
     FONT_BOLD = load_bold_font(40)
     FONT_SMALL = load_font(22)
     FONT_HUD = load_bold_font(30)
-    FONT_SUB = load_bold_font(44)
+    FONT_SUB = load_bold_font(68)
 
 
 @dataclass
@@ -199,23 +199,18 @@ def wrap_text(draw, text, font, max_width):
 def draw_subtitle(draw, text, w, h):
     if not text:
         return
-    lines = wrap_text(draw, text, FONT_SUB, int(w * 0.78))
+    lines = wrap_text(draw, text, FONT_SUB, int(w * 0.82))
     if len(lines) > 3:
         lines = lines[:3]
         lines[-1] = lines[-1].rstrip(". ") + "..."
-    line_h = draw.textbbox((0, 0), "Ag", font=FONT_SUB)[3] + 10
+    line_h = draw.textbbox((0, 0), "Ag", font=FONT_SUB)[3] + 16
     block_h = line_h * len(lines)
-    y0 = h - 170 - block_h // 2
-    max_line_w = max(draw.textbbox((0, 0), line, font=FONT_SUB)[2] - draw.textbbox((0, 0), line, font=FONT_SUB)[0] for line in lines)
-    pad_x, pad_y = 36, 22
-    box = [w // 2 - max_line_w // 2 - pad_x, y0 - pad_y, w // 2 + max_line_w // 2 + pad_x, y0 + block_h + pad_y]
-    draw.rectangle(box, fill=(10, 16, 20, 210))
-    draw.rectangle(box, outline=(*PAL["amber"], 230), width=2)
-    y = y0
+    y = h - 30 - block_h
     for line in lines:
         bb = draw.textbbox((0, 0), line, font=FONT_SUB)
         lw = bb[2] - bb[0]
-        draw.text(((w - lw) // 2, y), line, font=FONT_SUB, fill=(245, 245, 245), stroke_width=2, stroke_fill=(0, 0, 0))
+        draw.text(((w - lw) // 2 - bb[0], y - bb[1]), line, font=FONT_SUB,
+                  fill=PAL["white"], stroke_width=10, stroke_fill=(0, 0, 0))
         y += line_h
 
 
@@ -228,9 +223,9 @@ def draw_hud(draw, scene, w):
     x0 = 40
     y0 = 30
     # painel explicativo esquerdo (HUD)
-    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=14, fill=(14, 30, 36, 225), outline=(*PAL["hud_line"], 230), width=3)
-    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 44], radius=14, fill=(20, 46, 52, 235))
-    draw.rectangle([x0, y0 + 30, x0 + box_w, y0 + 44], fill=(20, 46, 52, 235))
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=14, fill=(10, 22, 42, 210), outline=(88, 128, 170, 220), width=3)
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 44], radius=14, fill=(16, 34, 60, 230))
+    draw.rectangle([x0, y0 + 30, x0 + box_w, y0 + 44], fill=(16, 34, 60, 230))
     draw.text((x0 + pad, y0 + 9), f"DIA {dia}  •  SOBREVIVÊNCIA", font=FONT_HUD, fill=PAL["amber"])
     draw.text((x0 + pad, y0 + 58), f"FORA: {t_out}°C", font=FONT_SMALL, fill=(160, 205, 255))
     draw.text((x0 + pad + 190, y0 + 58), f"DENTRO: {t_in:+d}°C", font=FONT_SMALL, fill=(255, 196, 140))
@@ -249,171 +244,58 @@ def draw_hud(draw, scene, w):
     draw.text((x0 + box_w - pad - 80, bar_y + 16), "abrigo", font=FONT_SMALL, fill=(150, 175, 195))
 
 
-def draw_snow_particles(draw, w, h, intensity, t, seed=0):
-    rnd = random.Random(seed + int(t * 10))
-    count = int(140 * intensity)
-    for _ in range(count):
-        x = rnd.randint(0, w - 1)
-        y = rnd.randint(0, h - 1)
-        r = rnd.choice([1, 1, 2, 2, 3])
-        dx = int(10 * math.sin(t * 0.7 + y * 0.01))
-        x = (x + dx) % w
-        alpha = rnd.randint(110, 220)
-        draw.ellipse([x - r, y - r, x + r, y + r], fill=(230, 240, 255, alpha))
+def draw_soft_particles(draw, w, h, t, scene):
+    """Partículas suaves (bokeh) subindo lentamente sobre o degradê."""
+    rnd = random.Random(7000 + int(scene.get("id", 0)))
+    for _ in range(64):
+        bx = rnd.uniform(0, w)
+        by = rnd.uniform(0, h)
+        speed = rnd.uniform(6, 20)
+        sway = rnd.uniform(10, 30)
+        phase = rnd.uniform(0, math.tau)
+        size = rnd.uniform(1.4, 4.2)
+        y = (by - speed * t) % (h + 60) - 30
+        x = (bx + sway * math.sin(t * 0.5 + phase)) % w
+        base_a = int(38 + 46 * (0.5 + 0.5 * math.sin(t * 1.3 + phase)))
+        for k, a in ((2.6, base_a // 3), (1.7, int(base_a * 0.6)), (1.0, base_a)):
+            r = size * k
+            draw.ellipse([x - r, y - r, x + r, y + r], fill=(185, 214, 255, a))
 
 
-def draw_cave_scene(draw, w, h, scene, t):
-    momento = scene.get("momento", "noite")
-    nevasca = float(scene.get("nevasca", 0.5))
-    fogo = float(scene.get("fogo", 0.0))
+def draw_background(draw, w, h, scene, t):
+    """Fundo limpo de animação 2D: degradê azul escuro + brilhos + partículas."""
+    stops = [
+        (0.0, (10, 22, 46)),
+        (0.45, (12, 30, 62)),
+        (0.78, (8, 18, 38)),
+        (1.0, (3, 8, 18)),
+    ]
+    vertical_gradient(draw, 0, w, stops, h)
 
-    # Fundo base 2D limpo (caverna) - sem blocos claros soltos
-    draw.rectangle([0, 0, w, h], fill=PAL["teal_deep"])
+    # brilho suave central (luz de cena)
+    gcx, gcy = int(w * 0.5), int(h * 0.42)
+    max_r = int(h * 0.55)
+    for r in range(max_r, 0, -24):
+        a = int(10 * (r / max_r))
+        draw.ellipse([gcx - r, gcy - r, gcx + r, gcy + r], fill=(60, 110, 180, a))
 
-    wall_dark = (16, 28, 34)
-    wall_mid = PAL["teal_dark"]
-    wall_light = PAL["teal_mid"]
-    # teto
-    draw.polygon([(0, 0), (w, 0), (w, int(h * 0.12)), (int(w * 0.72), int(h * 0.17)), (int(w * 0.35), int(h * 0.11)), (0, int(h * 0.24))], fill=wall_dark)
-    # parede esquerda
-    draw.polygon([(0, int(h * 0.24)), (int(w * 0.20), int(h * 0.16)), (int(w * 0.26), int(h * 0.74)), (0, h)], fill=(20, 34, 40))
-    # chão da caverna
-    draw.polygon([(0, h), (int(w * 0.26), int(h * 0.74)), (w, int(h * 0.74)), (w, h)], fill=(17, 29, 35))
+    # brilho quente da fogueira (se houver)
+    fogo = clamp(float(scene.get("fogo", 0.0)), 0.0, 1.0)
+    if fogo > 0.05:
+        fx, fy = int(w * 0.30), int(h * 0.82)
+        gr = int(250 * fogo)
+        for r in range(gr, 0, -18):
+            a = int(16 * fogo * (r / max(1, gr)))
+            draw.ellipse([fx - r, fy - int(r * 0.7), fx + r, fy + int(r * 0.5)], fill=(255, 150, 60, a))
 
-    # Boca da caverna (abertura única) com céu/montanhas contidos dentro
-    mouth_outer = [(int(w * 0.66), int(h * 0.22)), (int(w * 0.84), int(h * 0.11)), (int(w * 0.86), int(h * 0.74)), (int(w * 0.66), int(h * 0.74))]
-    mouth_inner = [(int(w * 0.675), int(h * 0.26)), (int(w * 0.82), int(h * 0.16)), (int(w * 0.835), int(h * 0.72)), (int(w * 0.675), int(h * 0.72))]
-    draw.polygon(mouth_outer, fill=(12, 20, 26))
-
-    if momento == "dia":
-        sky = [(0.0, (110, 126, 170)), (0.55, (170, 140, 150)), (1.0, (205, 166, 132))]
-        mountain_col = (86, 78, 102)
-        snow_col = (196, 204, 214)
-        ground_col = (148, 158, 172)
-    else:
-        sky = [(0.0, PAL["night_top"]), (0.62, PAL["night_mid"]), (1.0, (74, 84, 112))]
-        mountain_col = (52, 60, 92)
-        snow_col = (120, 132, 152)
-        ground_col = (74, 86, 108)
-
-    top_y, bot_y = mouth_inner[0][1], mouth_inner[3][1]
-    for y in range(top_y, bot_y + 1):
-        tt = (y - top_y) / max(1, (bot_y - top_y))
-        col = sky[-1][1]
-        for i in range(1, len(sky)):
-            p0, c0 = sky[i - 1]; p1, c1 = sky[i]
-            if tt <= p1 or i == len(sky) - 1:
-                span = max(1e-6, p1 - p0)
-                col = mix_color(c0, c1, (tt - p0) / span)
-                break
-        trow = (y - top_y) / max(1, (bot_y - top_y))
-        xl = int(lerp(mouth_inner[0][0], mouth_inner[3][0], trow))
-        xr = int(lerp(mouth_inner[1][0], mouth_inner[2][0], trow))
-        if xr > xl:
-            draw.line([(xl, y), (xr, y)], fill=col)
-
-    # montanhas/solo apenas dentro da abertura
-    mbase_y = int(h * 0.72)
-    mpts = [(int(w * 0.675), int(h * 0.60)), (int(w * 0.73), int(h * 0.42)), (int(w * 0.775), int(h * 0.53)),
-            (int(w * 0.835), int(h * 0.46)), (int(w * 0.835), mbase_y), (int(w * 0.675), mbase_y)]
-    draw.polygon(mpts, fill=mountain_col)
-    draw.polygon([(int(w * 0.73), int(h * 0.42)), (int(w * 0.748), int(h * 0.48)), (int(w * 0.712), int(h * 0.48))], fill=snow_col)
-    draw.rectangle([int(w * 0.675), int(h * 0.66), int(w * 0.835), mbase_y], fill=ground_col)
-    # re-pintar estrutura para garantir clip limpo (2D)
-    draw.polygon([(0, 0), (w, 0), (w, int(h * 0.12)), (int(w * 0.72), int(h * 0.17)), (int(w * 0.35), int(h * 0.11)), (0, int(h * 0.24))], fill=wall_dark)
-    draw.polygon([(0, int(h * 0.24)), (int(w * 0.20), int(h * 0.16)), (int(w * 0.26), int(h * 0.74)), (0, h)], fill=(20, 34, 40))
-    draw.polygon([(0, h), (int(w * 0.26), int(h * 0.74)), (w, int(h * 0.74)), (w, h)], fill=(17, 29, 35))
-    draw.polygon(mouth_outer, fill=(12, 20, 26))
-    for y in range(top_y, bot_y + 1):
-        tt = (y - top_y) / max(1, (bot_y - top_y))
-        col = sky[-1][1]
-        for i in range(1, len(sky)):
-            p0, c0 = sky[i - 1]; p1, c1 = sky[i]
-            if tt <= p1 or i == len(sky) - 1:
-                span = max(1e-6, p1 - p0)
-                col = mix_color(c0, c1, (tt - p0) / span)
-                break
-        trow = (y - top_y) / max(1, (bot_y - top_y))
-        xl = int(lerp(mouth_inner[0][0], mouth_inner[3][0], trow))
-        xr = int(lerp(mouth_inner[1][0], mouth_inner[2][0], trow))
-        if xr > xl:
-            draw.line([(xl, y), (xr, y)], fill=col)
-    draw.polygon(mpts, fill=mountain_col)
-    draw.polygon([(int(w * 0.73), int(h * 0.42)), (int(w * 0.748), int(h * 0.48)), (int(w * 0.712), int(h * 0.48))], fill=snow_col)
-    draw.rectangle([int(w * 0.675), int(h * 0.66), int(w * 0.835), mbase_y], fill=ground_col)
-    draw.line([mouth_inner[0], mouth_inner[3]], fill=wall_light, width=5)
-    draw.line([mouth_inner[0], mouth_inner[1]], fill=wall_light, width=4)
-
-    # detalhes rochosos sutis
-    rnd = random.Random(42)
-    for i in range(12):
-        rx = rnd.randint(30, int(w * 0.58))
-        ry = rnd.randint(int(h * 0.16), int(h * 0.72))
-        rw = rnd.randint(50, 160)
-        rh = rnd.randint(18, 50)
-        draw.ellipse([rx, ry, rx + rw, ry + rh], outline=wall_mid if i % 2 == 0 else wall_dark, width=2)
-
-    # estalactites discretas
-    for i in range(8):
-        x = int(w * 0.10) + i * int(w * 0.06)
-        length = 28 + (i % 3) * 18
-        draw.polygon([(x, int(h * 0.16)), (x + 14, int(h * 0.16)), (x + 7, int(h * 0.16) + length)], fill=(24, 36, 48))
-
-    # feixe de luz diurno
-    if momento == "dia":
-        shaft = [(int(w * 0.67), int(h * 0.26)), (int(w * 0.80), int(h * 0.18)),
-                 (int(w * 0.52), int(h * 0.74)), (int(w * 0.36), int(h * 0.74))]
-        draw.polygon(shaft, fill=(255, 186, 120, 24))
-
-    # neve acumulada na entrada (suave, não branca pura)
-    drift_col = (185, 196, 206) if momento == "dia" else (118, 130, 150)
-    draw.polygon([(int(w * 0.58), int(h * 0.74)), (int(w * 0.68), int(h * 0.69)), (int(w * 0.80), int(h * 0.72)), (int(w * 0.72), int(h * 0.78))], fill=drift_col)
-
-    # Brilho quente da fogueira (rim/warm light da skill)
-    if fogo > 0.01:
-        glow_r = int(220 + 120 * fogo)
-        cx, cy = int(w * 0.38), int(h * 0.72)
-        for r in range(glow_r, 0, -12):
-            alpha = int(18 * fogo * (r / glow_r))
-            draw.ellipse([cx - r, cy - int(r * 0.6), cx + r, cy + int(r * 0.6)], fill=(255, 140, 50, alpha))
-        draw.ellipse([cx - 260, cy - 60, cx + 260, cy + 80], fill=(120, 70, 30, int(40 * fogo)))
-
-    if nevasca > 0.05:
-        draw.rectangle([int(w * 0.62), 0, w, h], fill=(210, 225, 240, int(70 * nevasca)))
-        draw_snow_particles(draw, w, h, nevasca, t, seed=scene["id"] * 100)
-
-    # Evolução do abrigo
-    day = scene["dia"]
-    if day >= 8:
-        bx, by = int(w * 0.56), int(h * 0.62)
-        for i in range(5):
-            for j in range(2):
-                draw.rectangle([bx + i * 28, by - j * 22, bx + i * 28 + 26, by - j * 22 + 20], fill=(60, 75, 90), outline=(30, 40, 50))
-    if day >= 17:
-        bx, by = int(w * 0.54), int(h * 0.58)
-        for i in range(6):
-            draw.rectangle([bx + i * 24, by, bx + i * 24 + 22, by + 22], fill=(70, 85, 100), outline=(35, 45, 55))
-    if day >= 13:
-        draw.rectangle([int(w * 0.50), int(h * 0.14), int(w * 0.53), int(h * 0.24)], fill=(25, 35, 45))
-
-    # painel explicativo de cena (limpo, 2D)
-    acao = scene.get("acao", "").upper()
-    momento = scene.get("momento", "").upper()
-    cenario = scene.get("cenario_titulo", "ERA GLACIAL: SOBREVIVÊNCIA")
-    info = f"{cenario}  •  {acao}  •  {momento}  •  NEVE: {int(float(scene.get('nevasca',0))*100)}%  •  FOGO: {int(float(scene.get('fogo',0))*100)}%"
-    # ajustar largura dinamicamente
-    tw = draw.textbbox((0,0), info, font=FONT_SMALL)
-    bw = min(w - 80, (tw[2]-tw[0]) + 32)
-    box = [40, 176, 40 + bw, 214]
-    draw.rounded_rectangle(box, radius=10, fill=(12, 26, 30, 185), outline=(90, 140, 140, 180), width=2)
-    draw.text((56, 184), info, font=FONT_SMALL, fill=(210, 228, 224))
+    draw_soft_particles(draw, w, h, t, scene)
 
 
 def draw_fire(draw, w, h, t, intensity):
     if intensity <= 0.01:
         return
-    cx = int(w * 0.38)
-    base_y = int(h * 0.78)
+    cx = int(w * 0.30)
+    base_y = int(h * 0.82)
     draw.rounded_rectangle([cx - 70, base_y - 10, cx + 70, base_y + 18], radius=8, fill=(70, 40, 20), outline=(40, 20, 10))
     draw.rounded_rectangle([cx - 55, base_y - 24, cx + 60, base_y + 4], radius=8, fill=(85, 50, 25), outline=(40, 20, 10))
     flame_h = int(70 + 50 * intensity)
@@ -431,251 +313,334 @@ def draw_fire(draw, w, h, t, intensity):
         draw.ellipse([sx - 2, sy - 2, sx + 2, sy + 2], fill=(255, 200, 80, 200))
 
 
+COAT_COLORS = {
+    0: (240, 112, 90),
+    1: (222, 96, 74),
+    2: (150, 96, 60),
+    3: (110, 126, 148),
+    4: (92, 72, 56),
+}
+
+
+def evolution_stage(dia):
+    if dia <= 5:
+        return 0
+    if dia <= 11:
+        return 1
+    if dia <= 18:
+        return 2
+    if dia <= 24:
+        return 3
+    return 4
+
+
 def sticker_stickman(draw, w, h, scene, t):
-    """Personagem estilo sticker (skill): corpo grosso, cabeça grande, contorno branco externo."""
+    """Personagem sticker alto e centralizado, com roupa/arma evoluindo por dia."""
     action = scene.get("acao", "sentado")
     fogo = float(scene.get("fogo", 0.0))
     momento = scene.get("momento", "noite")
+    dia = int(scene.get("dia", 1))
+    stage = evolution_stage(dia)
+    coat = COAT_COLORS[stage]
 
-    cx = int(w * 0.30)
-    cy = int(h * 0.70)
-    scale = 1.0
-    bob = math.sin(t * 2.5) * 2
+    cx = int(w * 0.5)
+    feet_y = int(h * 0.80)
+    leg_len = 104
+    cy = feet_y - leg_len
+    body_h = 250
+    head_r = 68
+    torso_w = 66
+
     leg_spread = 34
-    arm_l = (-42, 26)
-    arm_r = (42, 26)
+    bob = math.sin(t * 2.5) * 2.5
+    arm_l = (-84, 132)
+    arm_r = (84, 132)
     lean = 0
-    head_r = 46
-    body_h = 118
     look = 0
 
+    # desenhado deitado, centralizado
+    if action == "dormindo":
+        gy = int(h * 0.80)
+        draw.ellipse([cx - 210, gy + 24, cx + 220, gy + 76], fill=(0, 0, 0, 96))
+
+        def sl(x0, y0, x1, y1, col, wd):
+            draw.line([(x0, y0), (x1, y1)], fill=PAL["white"], width=wd + 12, joint="curve")
+            draw.line([(x0, y0), (x1, y1)], fill=col, width=wd, joint="curve")
+
+        sl(cx - 120, gy, cx + 84, gy - 18, coat, 34)
+        sl(cx + 74, gy - 14, cx + 176, gy - 24, PAL["cream"], 22)
+        sl(cx + 74, gy - 14, cx + 170, gy + 8, PAL["cream"], 22)
+        hx, hy, hr = cx - 170, gy - 24, 52
+        draw.ellipse([hx - hr - 9, hy - hr - 9, hx + hr + 9, hy + hr + 9], fill=PAL["white"])
+        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=PAL["cream"], outline=PAL["ink"], width=4)
+        draw.line([(hx + 10, hy - 4), (hx + 34, hy - 4)], fill=PAL["ink"], width=5)
+        draw.arc([hx + 24, hy + 10, hx + 52, hy + 28], 0, 180, fill=PAL["ink"], width=4)
+        draw.polygon([(hx - 40, hy - 24), (hx + 38, hy - 24), (hx - 2, hy - 88)], fill=PAL["amber"], outline=PAL["white"])
+        draw.rectangle([hx - 44, hy - 24, hx + 42, hy - 8], fill=(255, 194, 120), outline=PAL["white"], width=4)
+        draw.ellipse([hx - 8, hy - 98, hx + 18, hy - 72], fill=PAL["cream"], outline=PAL["white"])
+        z = int((t * 22) % 34)
+        draw.text((hx + 34, hy - 112 - z), "Zz", font=FONT_HUD, fill=(200, 220, 255))
+        return
+
+    # --- poses por ação (sempre centralizado) ---
     if action == "caminhando":
-        step = math.sin(t * 6) * 22
-        leg_spread = 18 + abs(step) * 0.6
-        arm_l = (-38 + step * 0.5, 24)
-        arm_r = (38 - step * 0.5, 24)
-        cx = int(w * 0.30 + math.sin(t * 0.8) * 40)
-        bob = math.sin(t * 6) * 3
+        step = math.sin(t * 6) * 24
+        leg_spread = 22 + abs(step) * 0.5
+        arm_l = (-84 - step * 0.5, 128)
+        arm_r = (84 + step * 0.5, 128)
+        bob = math.sin(t * 6) * 4
         look = 8
     elif action == "sentado":
-        cy = int(h * 0.75)
-        body_h = 100
-        leg_spread = 42
-        arm_l = (-40, 34)
-        arm_r = (40, 34)
+        feet_y = int(h * 0.82)
+        cy = feet_y - leg_len
+        body_h = 218
+        leg_spread = 54
+        arm_l = (-60, 150)
+        arm_r = (60, 150)
         bob = math.sin(t * 1.5) * 1.5
-    elif action == "dormindo":
-        cx = int(w * 0.28)
-        cy = int(h * 0.80)
-        # corpo deitado (sticker)
-        def sl(x0, y0, x1, y1, col, width):
-            draw.line([(x0, y0), (x1, y1)], fill=PAL["white"], width=width + 10, joint="curve")
-            draw.line([(x0, y0), (x1, y1)], fill=col, width=width, joint="curve")
-        sl(cx - 60, cy, cx + 55, cy - 12, PAL["cream"], 18)
-        sl(cx + 55, cy - 12, cx + 100, cy - 18, PAL["cream"], 16)
-        sl(cx + 55, cy - 12, cx + 95, cy + 8, PAL["cream"], 16)
-        # cabeça grande
-        hx, hy, hr = cx - 82, cy - 18, 34
-        draw.ellipse([hx - hr - 6, hy - hr - 6, hx + hr + 6, hy + hr + 6], fill=PAL["white"])
-        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=PAL["cream"], outline=PAL["ink"], width=4)
-        # olho fechado + boca dormindo
-        draw.line([(hx + 8, hy - 4), (hx + 22, hy - 4)], fill=PAL["ink"], width=4)
-        draw.arc([hx + 16, hy + 8, hx + 32, hy + 20], 0, 180, fill=PAL["ink"], width=3)
-        # gorro
-        draw.polygon([(hx - 30, hy - 16), (hx + 28, hy - 16), (hx - 2, hy - 58)], fill=PAL["amber"], outline=PAL["white"])
-        draw.rectangle([hx - 32, hy - 16, hx + 30, hy - 4], fill=(255, 194, 120), outline=PAL["white"])
-        draw.ellipse([hx - 6, hy - 66, hx + 14, hy - 46], fill=PAL["cream"], outline=PAL["white"])
-        # cachecol
-        draw.line([(hx + 30, hy + 8), (hx + 58, hy + 14)], fill=PAL["coral"], width=14)
-        draw.line([(hx + 30, hy + 8), (hx + 58, hy + 14)], fill=(214, 88, 72), width=8)
-        z_off = int((t * 20) % 30)
-        draw.text((cx + 20, cy - 90 - z_off), "Zz", font=FONT_HUD, fill=(200, 220, 255))
-        return
     elif action == "fogueira":
-        cx = int(w * 0.30)
-        cy = int(h * 0.75)
-        body_h = 100
-        arm_l = (10, 40)
-        arm_r = (58, 28)
-        leg_spread = 38
+        body_h = 224
+        arm_l = (-104, 54)  # mão esticada para a fogueira (esquerda)
+        arm_r = (74, 118)
+        leg_spread = 46
         bob = math.sin(t * 3) * 2
-        look = 10
+        look = -10
     elif action == "explorando":
-        cx = int(w * 0.44 + math.sin(t * 0.7) * 30)
-        arm_l = (-36, -10)
-        arm_r = (52, -28)
+        arm_l = (-72, 10)
+        arm_r = (104, -34)
         bob = math.sin(t * 2) * 2
         look = 12
     elif action == "olhando":
-        cx = int(w * 0.48)
-        arm_l = (-36, 24)
-        arm_r = (36, 24)
-        bob = math.sin(t * 1.8) * 1.5
+        arm_l = (-78, 120)
+        arm_r = (78, 120)
+        bob = math.sin(t * 1.8) * 2
         look = 14
     elif action == "observando":
-        cx = int(w * 0.46)
-        arm_l = (-18, -10)  # mão na testa
-        arm_r = (36, 24)
+        arm_l = (-44, -8)  # mão na testa
+        arm_r = (78, 118)
         bob = math.sin(t * 1.5) * 1.5
-        look = 14
+        look = 16
     elif action == "construindo":
-        cy = int(h * 0.75)
-        body_h = 100
-        arm_r = (58, 36 + math.sin(t * 4) * 8)
-        arm_l = (-12, 30)
-        leg_spread = 40
-        bob = abs(math.sin(t * 4)) * 3
+        arm_l = (-30, 96)
+        arm_r = (96, 48 + math.sin(t * 4) * 14)
+        leg_spread = 44
+        bob = abs(math.sin(t * 4)) * 4
         look = 8
     elif action == "cozinhando":
-        cx = int(w * 0.30)
-        cy = int(h * 0.75)
-        body_h = 100
-        arm_r = (52, 20)
-        arm_l = (-34, 30)
-        leg_spread = 38
-        bob = math.sin(t * 2) * 1.5
-        look = 8
+        body_h = 232
+        arm_l = (-70, 120)
+        arm_r = (96, 70)
+        leg_spread = 44
+        bob = math.sin(t * 2) * 2
+        look = 6
     elif action == "bebendo":
-        cx = int(w * 0.32)
-        arm_r = (16, -26)  # mão na boca
-        arm_l = (-36, 26)
+        arm_l = (-78, 122)
+        arm_r = (28, -6)  # mão na boca
         bob = math.sin(t * 1.5) * 1.5
         look = 4
     elif action == "escutando":
-        cx = int(w * 0.42)
-        arm_l = (-10, -18)  # mão na orelha
-        arm_r = (36, 24)
-        lean = -4
-        bob = math.sin(t * 1.2) * 1
+        arm_l = (-18, -16)  # mão na orelha
+        arm_r = (78, 120)
+        lean = -5
+        bob = math.sin(t * 1.2) * 1.2
         look = 16
     elif action == "desenhando":
-        cx = int(w * 0.45)
-        arm_r = (50, -8 + math.sin(t * 3) * 5)
-        arm_l = (-20, 24)
-        bob = math.sin(t * 2) * 1
+        arm_l = (-40, 110)
+        arm_r = (100, 36 + math.sin(t * 3) * 8)
+        bob = math.sin(t * 2) * 1.2
         look = 10
     elif action == "defendendo":
-        cx = int(w * 0.42)
         lean = 6
-        arm_r = (62, -42)  # tocha erguida
-        arm_l = (-40, 22)
-        bob = math.sin(t * 5) * 2
-        leg_spread = 40
+        arm_l = (-84, 96)
+        arm_r = (74, -150)  # tocha erguida
+        bob = math.sin(t * 5) * 2.5
+        leg_spread = 44
         look = 18
     elif action == "saindo":
-        progress = (math.sin(t * 0.8) + 1) / 2
-        cx = int(w * 0.38 + progress * 120)
-        step = math.sin(t * 5) * 20
-        arm_l = (-38 + step * 0.4, 24)
-        arm_r = (38 - step * 0.4, 24)
-        bob = math.sin(t * 5) * 3
-        leg_spread = 16 + abs(step) * 0.5
+        step = math.sin(t * 5) * 22
+        arm_l = (-84 - step * 0.4, 128)
+        arm_r = (84 + step * 0.4, 128)
+        bob = math.sin(t * 5) * 4
+        leg_spread = 20 + abs(step) * 0.5
         look = 10
 
-    head_cy = cy - body_h - head_r + bob
-    neck_y = head_cy + head_r - 4
-    hip_y = cy
-    shoulder_y = neck_y + 22
+    shoulder_y = cy - body_h + bob
     shoulder_x = cx + lean
+    head_cy = shoulder_y - head_r + 14
+    sh_l = (shoulder_x - torso_w + 12, shoulder_y + 22)
+    sh_r = (shoulder_x + torso_w - 12, shoulder_y + 22)
+    hand_l = (shoulder_x + arm_l[0], shoulder_y + arm_l[1])
+    hand_r = (shoulder_x + arm_r[0], shoulder_y + arm_r[1])
 
-    # sombra no chão
-    draw.ellipse([cx - 70, cy + 40, cx + 70, cy + 66], fill=(0, 0, 0, 70))
-
-    # helper: linha com contorno branco externo (efeito sticker da skill)
     def sline(x0, y0, x1, y1, color, width, outline_w=None):
-        ow = width + 10 if outline_w is None else outline_w
+        ow = width + 12 if outline_w is None else outline_w
         draw.line([(x0, y0), (x1, y1)], fill=PAL["white"], width=ow, joint="curve")
         draw.line([(x0, y0), (x1, y1)], fill=color, width=width, joint="curve")
 
-    # pernas
-    sline(cx, hip_y, cx - leg_spread, cy + 56, PAL["cream"], 18)
-    sline(cx, hip_y, cx + leg_spread, cy + 56, PAL["cream"], 18)
-    # botinhas
+    # sombra no chão
+    shadow_w = int(120 + leg_spread * 1.4)
+    draw.ellipse([cx - shadow_w, feet_y - 18, cx + shadow_w, feet_y + 34], fill=(0, 0, 0, 96))
+
+    # capa pesada (último estágio)
+    if stage >= 4:
+        draw.polygon([
+            (shoulder_x - torso_w - 26, shoulder_y + 20),
+            (shoulder_x - torso_w - 58, cy + 60),
+            (cx, cy + 96),
+            (shoulder_x + torso_w + 58, cy + 60),
+            (shoulder_x + torso_w + 26, shoulder_y + 20),
+        ], fill=(64, 50, 40), outline=PAL["white"])
+
+    # mochila a partir do estágio 2 (atrás do torso)
+    if stage >= 2:
+        draw.rounded_rectangle([shoulder_x - torso_w - 36, shoulder_y + 44, shoulder_x - torso_w + 8, shoulder_y + 158],
+                               radius=16, fill=(88, 66, 46), outline=PAL["white"], width=4)
+
+    # pernas + botas
+    sline(cx, cy, cx - leg_spread, feet_y, PAL["cream"], 22)
+    sline(cx, cy, cx + leg_spread, feet_y, PAL["cream"], 22)
     for fx in (cx - leg_spread, cx + leg_spread):
-        draw.rounded_rectangle([fx - 18, cy + 52, fx + 18, cy + 68], radius=8, fill=PAL["ink"], outline=PAL["white"], width=3)
+        draw.rounded_rectangle([fx - 22, feet_y - 14, fx + 22, feet_y + 12], radius=9,
+                               fill=PAL["ink"], outline=PAL["white"], width=4)
 
-    # corpo (torso grosso tipo sticker)
-    torso_top = shoulder_y - 8
-    torso_bot = hip_y + 8
-    torso_w = 52
-    draw.rounded_rectangle([shoulder_x - torso_w - 5, torso_top - 5, shoulder_x + torso_w + 5, torso_bot + 5],
-                           radius=30, fill=PAL["white"])
+    # torso (casaco evolutivo)
+    torso_top = shoulder_y - 4
+    torso_bot = cy + 12
+    draw.rounded_rectangle([shoulder_x - torso_w - 9, torso_top - 9, shoulder_x + torso_w + 9, torso_bot + 9],
+                           radius=36, fill=PAL["white"])
     draw.rounded_rectangle([shoulder_x - torso_w, torso_top, shoulder_x + torso_w, torso_bot],
-                           radius=26, fill=PAL["coral"], outline=PAL["ink"], width=4)
-    # detalhe do casaco
-    draw.line([(shoulder_x, torso_top + 18), (shoulder_x, torso_bot - 10)], fill=(210, 78, 72), width=4)
+                           radius=30, fill=coat, outline=PAL["ink"], width=4)
+    draw.line([(shoulder_x, torso_top + 26), (shoulder_x, torso_bot - 14)],
+              fill=mix_color(coat, (0, 0, 0), 0.25), width=4)
+    for i in range(3):
+        by = torso_top + 56 + i * 48
+        draw.ellipse([shoulder_x - 5, by - 5, shoulder_x + 5, by + 5], fill=(255, 214, 150), outline=PAL["ink"])
 
-    # braços
-    # braço esquerdo
-    sline(shoulder_x - torso_w + 10, shoulder_y + 10, shoulder_x - torso_w + arm_l[0], shoulder_y + 52 + arm_l[1] * 0.3, PAL["coral"], 16)
-    # mão esquerda
-    lhx = shoulder_x - torso_w + arm_l[0]
-    lhy = shoulder_y + 52 + arm_l[1] * 0.3
-    draw.ellipse([lhx - 13, lhy - 13, lhx + 13, lhy + 13], fill=PAL["cream"], outline=PAL["white"], width=4)
+    # gola de pele a partir do estágio 1
+    if stage >= 1:
+        collar_col = PAL["cream"] if stage < 4 else (245, 240, 230)
+        draw.rounded_rectangle([shoulder_x - torso_w - 16, shoulder_y - 14, shoulder_x + torso_w + 16, shoulder_y + 26],
+                               radius=20, fill=collar_col, outline=PAL["white"], width=3)
 
-    # braço direito
-    sline(shoulder_x + torso_w - 10, shoulder_y + 10, shoulder_x + torso_w + arm_r[0], shoulder_y + 52 + arm_r[1] * 0.3, PAL["coral"], 16)
-    rhx = shoulder_x + torso_w + arm_r[0]
-    rhy = shoulder_y + 52 + arm_r[1] * 0.3
-    draw.ellipse([rhx - 13, rhy - 13, rhx + 13, rhy + 13], fill=PAL["cream"], outline=PAL["white"], width=4)
+    # ombreiras a partir do estágio 3
+    if stage >= 3:
+        for sx in (shoulder_x - torso_w - 10, shoulder_x + torso_w + 10):
+            draw.ellipse([sx - 30, shoulder_y - 6, sx + 30, shoulder_y + 50],
+                         fill=(122, 130, 142), outline=PAL["white"], width=4)
 
-    # tocha ao defender
+    # braços + mãos
+    sline(*sh_l, *hand_l, coat, 20)
+    draw.ellipse([hand_l[0] - 17, hand_l[1] - 17, hand_l[0] + 17, hand_l[1] + 17],
+                 fill=PAL["cream"], outline=PAL["white"], width=5)
+    sline(*sh_r, *hand_r, coat, 20)
+    draw.ellipse([hand_r[0] - 17, hand_r[1] - 17, hand_r[0] + 17, hand_r[1] + 17],
+                 fill=PAL["cream"], outline=PAL["white"], width=5)
+
+    # punhos de pele
+    if stage >= 2:
+        for hx, hy in (hand_l, hand_r):
+            draw.ellipse([hx - 22, hy - 22, hx + 22, hy + 22], outline=(240, 236, 226), width=8)
+
+    # arma evolutiva na mão direita
+    weapon = None
     if action == "defendendo":
-        draw.line([(rhx, rhy), (rhx + 8, rhy - 78)], fill=PAL["white"], width=16)
-        draw.line([(rhx, rhy), (rhx + 8, rhy - 78)], fill=(90, 55, 25), width=8)
-        flick = math.sin(t * 12) * 4
-        draw.polygon([(rhx - 10 + flick, rhy - 78), (rhx + 8, rhy - 120), (rhx + 26 + flick, rhy - 78)], fill=(255, 150, 30), outline=PAL["white"])
-        draw.polygon([(rhx - 3 + flick * 0.5, rhy - 80), (rhx + 8, rhy - 106), (rhx + 19 + flick * 0.5, rhy - 80)], fill=(255, 230, 120))
+        weapon = "torch"
+    elif stage >= 3:
+        weapon = "axe"
+    elif stage == 2:
+        weapon = "spear"
+    elif stage == 1:
+        weapon = "knife"
+
+    hx, hy = hand_r
+    if weapon == "spear":
+        top = hy - 300
+        draw.line([(hx, hy + 50), (hx, top)], fill=PAL["white"], width=20)
+        draw.line([(hx, hy + 50), (hx, top)], fill=(122, 86, 54), width=11)
+        draw.polygon([(hx, top - 54), (hx + 24, top + 4), (hx, top + 26), (hx - 24, top + 4)],
+                     fill=(206, 216, 226), outline=PAL["white"])
+    elif weapon == "axe":
+        top = hy - 250
+        draw.line([(hx, hy + 40), (hx, top)], fill=PAL["white"], width=20)
+        draw.line([(hx, hy + 40), (hx, top)], fill=(112, 80, 50), width=11)
+        draw.polygon([(hx - 4, top - 10), (hx - 78, top + 20), (hx - 64, top + 92), (hx - 4, top + 60)],
+                     fill=(176, 186, 198), outline=PAL["white"])
+        draw.polygon([(hx - 4, top - 10), (hx - 44, top + 8), (hx - 36, top + 46), (hx - 4, top + 34)],
+                     fill=(214, 224, 234))
+    elif weapon == "knife":
+        draw.polygon([(hx, hy), (hx, hy - 52), (hx + 20, hy - 52), (hx + 24, hy - 10)],
+                     fill=(206, 216, 228), outline=PAL["white"])
+        draw.line([(hx, hy), (hx, hy + 20)], fill=PAL["white"], width=16)
+        draw.line([(hx, hy), (hx, hy + 20)], fill=(96, 64, 42), width=8)
+    elif weapon == "torch":
+        top = hy - 96
+        draw.line([(hx, hy), (hx + 6, top)], fill=PAL["white"], width=18)
+        draw.line([(hx, hy), (hx + 6, top)], fill=(90, 55, 25), width=9)
+        flick = math.sin(t * 12) * 5
+        draw.polygon([(hx - 20 + flick, top), (hx + 6, top - 54), (hx + 32 + flick, top)],
+                     fill=(255, 150, 30), outline=PAL["white"])
+        draw.polygon([(hx - 9 + flick * 0.5, top - 2), (hx + 6, top - 36), (hx + 21 + flick * 0.5, top - 2)],
+                     fill=(255, 228, 120))
 
     # cachecol
-    scarf_y = neck_y + 6
-    draw.rounded_rectangle([shoulder_x - 26, scarf_y - 6, shoulder_x + 28, scarf_y + 14], radius=8, fill=(214, 88, 72), outline=PAL["white"], width=3)
-    tail_wave = math.sin(t * 4) * 6
-    sline(shoulder_x + 18, scarf_y + 6, shoulder_x + 44, scarf_y + 34 + tail_wave, (214, 88, 72), 10, outline_w=16)
+    scarf_y = shoulder_y + 4
+    draw.rounded_rectangle([shoulder_x - 34, scarf_y - 10, shoulder_x + 36, scarf_y + 20],
+                           radius=11, fill=(214, 88, 72), outline=PAL["white"], width=4)
+    tail_wave = math.sin(t * 4) * 7
+    sline(shoulder_x + 22, scarf_y + 8, shoulder_x + 56, scarf_y + 44 + tail_wave,
+          (214, 88, 72), 12, outline_w=20)
+
+    # capuz (atrás da cabeça) a partir do estágio 2
+    if stage >= 2:
+        draw.ellipse([shoulder_x - head_r - 20, head_cy - head_r - 22, shoulder_x + head_r + 20, head_cy + head_r + 16],
+                     outline=mix_color(coat, (0, 0, 0), 0.1), width=16)
 
     # cabeça grande (sticker)
-    draw.ellipse([shoulder_x - head_r - 7, head_cy - head_r - 7, shoulder_x + head_r + 7, head_cy + head_r + 7], fill=PAL["white"])
-    draw.ellipse([shoulder_x - head_r, head_cy - head_r, shoulder_x + head_r, head_cy + head_r], fill=PAL["cream"], outline=PAL["ink"], width=4)
+    draw.ellipse([shoulder_x - head_r - 9, head_cy - head_r - 9, shoulder_x + head_r + 9, head_cy + head_r + 9],
+                 fill=PAL["white"])
+    draw.ellipse([shoulder_x - head_r, head_cy - head_r, shoulder_x + head_r, head_cy + head_r],
+                 fill=PAL["cream"], outline=PAL["ink"], width=4)
 
-    # rosto simples (estilo skill: olho/brilho/boca)
-    ex = shoulder_x + 8 + look * 0.3
+    # rosto
+    ex = shoulder_x + 10 + look * 0.3
     ey = head_cy - 6
-    draw.ellipse([ex - 7, ey - 9, ex + 7, ey + 9], fill=PAL["ink"])  # olho
-    draw.ellipse([ex + 1, ey - 5, ex + 5, ey - 1], fill=PAL["white"])  # brilho
-    # sobrancelha
-    brow_y = ey - 20
-    draw.arc([ex - 12, brow_y - 6, ex + 12, brow_y + 10], 200, 340, fill=PAL["ink"], width=3)
-    # boca
-    mx = shoulder_x + 10 + look * 0.2
-    my = head_cy + 20
+    draw.ellipse([ex - 8, ey - 11, ex + 8, ey + 11], fill=PAL["ink"])
+    draw.ellipse([ex + 1, ey - 6, ex + 5, ey - 2], fill=PAL["white"])
+    brow_y = ey - 24
+    draw.arc([ex - 14, brow_y - 6, ex + 14, brow_y + 12], 200, 340, fill=PAL["ink"], width=3)
+    mx = shoulder_x + 12 + look * 0.2
+    my = head_cy + 24
     if action in ("observando", "escutando", "defendendo"):
-        draw.ellipse([mx - 8, my - 4, mx + 8, my + 10], fill=(120, 50, 50), outline=PAL["ink"], width=2)
+        draw.ellipse([mx - 9, my - 4, mx + 9, my + 12], fill=(120, 50, 50), outline=PAL["ink"], width=2)
     else:
-        draw.arc([mx - 12, my - 8, mx + 12, my + 10], 20, 160, fill=PAL["ink"], width=3)
-
-    # bochecha quente
-    draw.ellipse([shoulder_x - 28, head_cy + 4, shoulder_x - 10, head_cy + 16], fill=(255, 170, 140, 90))
+        draw.arc([mx - 14, my - 8, mx + 14, my + 12], 20, 160, fill=PAL["ink"], width=3)
+    draw.ellipse([shoulder_x - 34, head_cy + 6, shoulder_x - 12, head_cy + 20], fill=(255, 170, 140, 90))
 
     # gorro laranja (marca do personagem)
-    hat_base_y = head_cy - head_r + 16
+    hat_base_y = head_cy - head_r + 20
     hat_cx = shoulder_x
-    draw.polygon([(hat_cx - 38, hat_base_y), (hat_cx + 38, hat_base_y), (hat_cx + 2, hat_base_y - 62)], fill=PAL["amber"], outline=PAL["white"])
-    draw.rectangle([hat_cx - 42, hat_base_y - 2, hat_cx + 42, hat_base_y + 14], fill=(255, 194, 120), outline=PAL["white"])
-    draw.ellipse([hat_cx - 6, hat_base_y - 72, hat_cx + 14, hat_base_y - 52], fill=PAL["cream"], outline=PAL["white"])
+    draw.polygon([(hat_cx - 44, hat_base_y), (hat_cx + 44, hat_base_y), (hat_cx + 2, hat_base_y - 68)],
+                 fill=PAL["amber"], outline=PAL["white"])
+    draw.rectangle([hat_cx - 48, hat_base_y - 2, hat_cx + 48, hat_base_y + 18],
+                   fill=(255, 194, 120), outline=PAL["white"], width=4)
+    draw.ellipse([hat_cx - 7, hat_base_y - 82, hat_cx + 17, hat_base_y - 56],
+                 fill=PAL["cream"], outline=PAL["white"])
 
-    # rim light quente da fogueira (skill)
+    # rim light quente da fogueira
     if fogo > 0.05:
         rim = (*PAL["rim"], 220)
-        draw.arc([shoulder_x - head_r, head_cy - head_r, shoulder_x + head_r, head_cy + head_r], -70, 70, fill=rim, width=3)
-        draw.line([(shoulder_x + torso_w - 4, torso_top + 10), (shoulder_x + torso_w - 4, torso_bot - 10)], fill=(*PAL["rim"], 120), width=3)
+        draw.arc([shoulder_x - head_r, head_cy - head_r, shoulder_x + head_r, head_cy + head_r],
+                 -70, 70, fill=rim, width=3)
+        draw.line([(shoulder_x + torso_w - 6, torso_top + 12), (shoulder_x + torso_w - 6, torso_bot - 10)],
+                  fill=(*PAL["rim"], 120), width=3)
 
     # vapor da respiração no frio
     if momento == "dia" and scene.get("temperatura_fora", -50) < -35 and action in ("caminhando", "olhando", "observando", "saindo", "escutando"):
         for i in range(3):
             age = (t * 2 + i * 0.5) % 1.5
-            bx = shoulder_x + 34 + age * 26
-            by = head_cy + 2 - age * 10
-            br = 4 + age * 7
+            bx = shoulder_x + 42 + age * 30
+            by = head_cy + 6 - age * 12
+            br = 5 + age * 8
             alpha = int(120 * (1 - age / 1.5))
             draw.ellipse([bx - br, by - br, bx + br, by + br], fill=(220, 235, 255, alpha))
 
@@ -685,8 +650,8 @@ def draw_bear(draw, w, h, scene, t):
     if not scene.get("urso"):
         return
     action = scene.get("acao", "defendendo")
-    bx = int(w * 0.66)
-    by = int(h * 0.68)
+    bx = int(w * 0.76)
+    by = int(h * 0.72)
     if action == "defendendo":
         lunge = max(0, math.sin(t * 2.0)) * 25
         bx -= int(lunge)
@@ -760,44 +725,24 @@ def draw_bear(draw, w, h, scene, t):
         draw.text((bx - 130, by - 176), "URSO-DE-CARA-CURTA!", font=FONT_SMALL, fill=(255, 120, 80), stroke_width=2, stroke_fill=(0, 0, 0))
 
 
-def draw_title_card(draw, w, h, scene, total_scenes):
-    prog = scene["id"] / total_scenes
-    bar_w = 400
-    bar_x = (w - bar_w) // 2
-    bar_y = h - 40
-    draw.rectangle([bar_x, bar_y, bar_x + bar_w, bar_y + 6], fill=(34, 52, 56))
-    draw.rectangle([bar_x, bar_y, bar_x + int(bar_w * prog), bar_y + 6], fill=PAL["amber"])
-    label = f"Cena {scene['id']}/{total_scenes}"
-    bbox = draw.textbbox((0, 0), label, font=FONT_SMALL)
-    lw = bbox[2] - bbox[0]
-    draw.text(((w - lw) // 2, bar_y - 28), label, font=FONT_SMALL, fill=(168, 188, 184))
-
-
 def compose_frame(scene, t, scene_duration, total_scenes, sentence_text):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
     draw = ImageDraw.Draw(img, "RGBA")
 
-    draw_cave_scene(draw, W, H, scene, t)
+    draw_background(draw, W, H, scene, t)
     draw_fire(draw, W, H, t, float(scene.get("fogo", 0.0)))
     draw_bear(draw, W, H, scene, t)
-    sticker_stickman(draw, W, H, scene, t)  # personagem sticker da skill
+    sticker_stickman(draw, W, H, scene, t)  # personagem sticker centralizado
     draw_hud(draw, scene, W)
-    draw_title_card(draw, W, H, scene, total_scenes)
     draw_subtitle(draw, sentence_text, W, H)
 
-    # vinheta cinematográfica (teal/sombra, estilo skill)
+    # vinheta suave (mantém o foco no centro)
     vignette = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(vignette, "RGBA")
-    for i in range(120):
-        alpha = int(0.55 * i)
-        vd.rectangle([i, i, W - i, H - i], outline=(3, 12, 16, alpha))
-    vd.rectangle([0, 0, W, 80], fill=(3, 10, 14, 60))
+    for i in range(140):
+        alpha = int(0.35 * i)
+        vd.rectangle([i, i, W - i, H - i], outline=(2, 8, 16, alpha))
     img = Image.alpha_composite(img, vignette)
-
-    # granulação fina (style-bible: restrained)
-    noise = Image.effect_noise((W // 2, H // 2), 16).resize((W, H), Image.BILINEAR)
-    grain = Image.merge("RGBA", (noise, noise, noise, Image.new("L", (W, H), 10)))
-    img = Image.alpha_composite(img, grain)
 
     # fade in/out
     fade = 0.5
