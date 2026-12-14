@@ -197,20 +197,23 @@ def wrap_text(draw, text, font, max_width):
 
 
 def draw_subtitle(draw, text, w, h):
+    """Legenda branca grande com contorno preto grosso, direto na tela (sem caixa)."""
     if not text:
         return
-    lines = wrap_text(draw, text, FONT_SUB, int(w * 0.82))
+    lines = wrap_text(draw, text, FONT_SUB, int(w * 0.84))
     if len(lines) > 3:
         lines = lines[:3]
         lines[-1] = lines[-1].rstrip(". ") + "..."
-    line_h = draw.textbbox((0, 0), "Ag", font=FONT_SUB)[3] + 16
+    line_h = draw.textbbox((0, 0), "Ag", font=FONT_SUB)[3] + 18
     block_h = line_h * len(lines)
-    y = h - 30 - block_h
+    y = h - 38 - block_h
     for line in lines:
         bb = draw.textbbox((0, 0), line, font=FONT_SUB)
         lw = bb[2] - bb[0]
-        draw.text(((w - lw) // 2 - bb[0], y - bb[1]), line, font=FONT_SUB,
-                  fill=PAL["white"], stroke_width=10, stroke_fill=(0, 0, 0))
+        x = (w - lw) // 2 - bb[0]
+        ly = y - bb[1]
+        # contorno grosso extra para leitura sem fundo
+        draw.text((x, ly), line, font=FONT_SUB, fill=PAL["white"], stroke_width=12, stroke_fill=(0, 0, 0))
         y += line_h
 
 
@@ -222,10 +225,10 @@ def draw_hud(draw, scene, w):
     box_w, box_h = 420, 132
     x0 = 40
     y0 = 30
-    # painel explicativo esquerdo (HUD)
-    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=14, fill=(10, 22, 42, 210), outline=(88, 128, 170, 220), width=3)
-    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 44], radius=14, fill=(16, 34, 60, 230))
-    draw.rectangle([x0, y0 + 30, x0 + box_w, y0 + 44], fill=(16, 34, 60, 230))
+    # painel explicativo esquerdo (HUD) - sem "Cena X/30"
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + box_h], radius=14, fill=(10, 22, 42, 190), outline=(88, 128, 170, 200), width=3)
+    draw.rounded_rectangle([x0, y0, x0 + box_w, y0 + 44], radius=14, fill=(16, 34, 60, 220))
+    draw.rectangle([x0, y0 + 30, x0 + box_w, y0 + 44], fill=(16, 34, 60, 220))
     draw.text((x0 + pad, y0 + 9), f"DIA {dia}  •  SOBREVIVÊNCIA", font=FONT_HUD, fill=PAL["amber"])
     draw.text((x0 + pad, y0 + 58), f"FORA: {t_out}°C", font=FONT_SMALL, fill=(160, 205, 255))
     draw.text((x0 + pad + 190, y0 + 58), f"DENTRO: {t_in:+d}°C", font=FONT_SMALL, fill=(255, 196, 140))
@@ -244,58 +247,248 @@ def draw_hud(draw, scene, w):
     draw.text((x0 + box_w - pad - 80, bar_y + 16), "abrigo", font=FONT_SMALL, fill=(150, 175, 195))
 
 
-def draw_soft_particles(draw, w, h, t, scene):
-    """Partículas suaves (bokeh) subindo lentamente sobre o degradê."""
-    rnd = random.Random(7000 + int(scene.get("id", 0)))
-    for _ in range(64):
-        bx = rnd.uniform(0, w)
-        by = rnd.uniform(0, h)
-        speed = rnd.uniform(6, 20)
-        sway = rnd.uniform(10, 30)
-        phase = rnd.uniform(0, math.tau)
-        size = rnd.uniform(1.4, 4.2)
-        y = (by - speed * t) % (h + 60) - 30
-        x = (bx + sway * math.sin(t * 0.5 + phase)) % w
-        base_a = int(38 + 46 * (0.5 + 0.5 * math.sin(t * 1.3 + phase)))
-        for k, a in ((2.6, base_a // 3), (1.7, int(base_a * 0.6)), (1.0, base_a)):
-            r = size * k
-            draw.ellipse([x - r, y - r, x + r, y + r], fill=(185, 214, 255, a))
+def draw_snow(draw, w, h, t, intensity=0.5, wind=0.2):
+    rnd = random.Random(9001)
+    n = int(40 + 180 * clamp(intensity, 0.0, 1.0))
+    for i in range(n):
+        x0 = rnd.uniform(0, w)
+        y0 = rnd.uniform(0, h)
+        sp = rnd.uniform(40, 140) * (0.6 + intensity)
+        drift = rnd.uniform(-30, 30) + wind * 60
+        y = (y0 + t * sp) % (h + 10) - 5
+        x = (x0 + math.sin(t * 0.7 + i) * 18 + drift * t * 0.1) % w
+        r = rnd.uniform(1.5, 3.8)
+        a = int(120 + 90 * rnd.random())
+        draw.ellipse([x - r, y - r, x + r, y + r], fill=(235, 244, 255, a))
 
 
-def draw_background(draw, w, h, scene, t):
-    """Fundo limpo de animação 2D: degradê azul escuro + brilhos + partículas."""
-    stops = [
-        (0.0, (10, 22, 46)),
-        (0.45, (12, 30, 62)),
-        (0.78, (8, 18, 38)),
-        (1.0, (3, 8, 18)),
-    ]
+def draw_mountains_back(draw, w, h, color, base_y, peaks, seed=10):
+    rnd = random.Random(seed)
+    pts = [(0, h), (0, base_y)]
+    step = w / max(1, len(peaks) - 1)
+    for i, pk in enumerate(peaks):
+        x = i * step + rnd.uniform(-20, 20)
+        y = base_y - pk + rnd.uniform(-18, 18)
+        pts.append((clamp(x, 0, w), clamp(y, 40, h - 100)))
+    pts += [(w, base_y), (w, h)]
+    draw.polygon(pts, fill=color)
+
+
+def draw_ground(draw, w, h, ground_y, top_col, bot_col):
+    draw.rectangle([0, ground_y, w, h], fill=bot_col)
+    # neve no chão
+    pts = [(0, h), (0, ground_y)]
+    for i in range(0, w + 40, 40):
+        yy = ground_y + math.sin(i * 0.03) * 10 - 10
+        pts.append((i, yy))
+    pts += [(w, h)]
+    draw.polygon(pts, fill=top_col)
+    # sombra gelo
+    draw.rectangle([0, ground_y + 30, w, h], fill=(0, 0, 0, 25))
+
+
+def draw_cliff_scene(draw, w, h, scene, t):
+    # penhasco a -55C, céu tempestuoso
+    stops = [(0.0, (18, 28, 58)), (0.45, (40, 60, 100)), (0.75, (80, 100, 130)), (1.0, (120, 135, 150))]
     vertical_gradient(draw, 0, w, stops, h)
-
-    # brilho suave central (luz de cena)
-    gcx, gcy = int(w * 0.5), int(h * 0.42)
-    max_r = int(h * 0.55)
-    for r in range(max_r, 0, -24):
-        a = int(10 * (r / max_r))
-        draw.ellipse([gcx - r, gcy - r, gcx + r, gcy + r], fill=(60, 110, 180, a))
-
-    # brilho quente da fogueira (se houver)
-    fogo = clamp(float(scene.get("fogo", 0.0)), 0.0, 1.0)
-    if fogo > 0.05:
-        fx, fy = int(w * 0.30), int(h * 0.82)
-        gr = int(250 * fogo)
-        for r in range(gr, 0, -18):
-            a = int(16 * fogo * (r / max(1, gr)))
-            draw.ellipse([fx - r, fy - int(r * 0.7), fx + r, fy + int(r * 0.5)], fill=(255, 150, 60, a))
-
-    draw_soft_particles(draw, w, h, t, scene)
+    draw_mountains_back(draw, w, h, (60, 75, 105), int(h * 0.52), [180, 260, 200, 300, 220, 280, 190], seed=21)
+    draw_mountains_back(draw, w, h, (90, 105, 130), int(h * 0.60), [120, 180, 140, 210, 150, 190, 130], seed=22)
+    # penhasco à direita
+    cliff = [(int(w*0.55), int(h*0.60)), (int(w*0.72), int(h*0.45)), (int(w*0.88), int(h*0.48)), (w, int(h*0.42)), (w,h), (int(w*0.55),h)]
+    draw.polygon(cliff, fill=(95, 100, 115))
+    draw.polygon([(int(w*0.55), int(h*0.60)), (int(w*0.72), int(h*0.45)), (int(w*0.88), int(h*0.48)), (int(w*0.90), int(h*0.56)), (int(w*0.72), int(h*0.62))], fill=(140, 150, 165))
+    # abismo
+    draw.polygon([(0,h),(0,int(h*0.82)),(int(w*0.55),int(h*0.60)),(int(w*0.55),h)], fill=(160, 175, 190))
+    draw.rectangle([0,int(h*0.82),int(w*0.55),h], fill=(120, 140, 160))
+    # neblina do abismo
+    for i in range(6):
+        yy = int(h*0.78) + i*18
+        draw.rectangle([0, yy, int(w*0.58), yy+18], fill=(210, 225, 240, 35))
+    draw_snow(draw, w, h, t, intensity=0.6, wind=0.6)
 
 
-def draw_fire(draw, w, h, t, intensity):
+def draw_climb_scene(draw, w, h, scene, t):
+    stops = [(0.0, (16, 26, 52)), (0.5, (55, 78, 120)), (1.0, (120, 140, 160))]
+    vertical_gradient(draw, 0, w, stops, h)
+    draw_mountains_back(draw, w, h, (55, 70, 100), int(h*0.50), [200, 280, 220, 320, 240, 260, 200], seed=31)
+    # parede inclinada
+    draw.polygon([(0,h),(0,int(h*0.85)),(int(w*0.35),int(h*0.62)),(int(w*0.65),int(h*0.48)),(w,int(h*0.40)),(w,h)], fill=(120, 132, 150))
+    draw.polygon([(0,h),(0,int(h*0.92)),(int(w*0.35),int(h*0.72)),(int(w*0.65),int(h*0.58)),(w,int(h*0.52)),(w,h)], fill=(165, 180, 195))
+    # corda
+    draw.line([(int(w*0.52), int(h*0.18)), (int(w*0.50), int(h*0.78))], fill=(210, 190, 140), width=4)
+    draw_snow(draw, w, h, t, intensity=0.35, wind=0.3)
+
+
+def draw_rock_shelter_scene(draw, w, h, scene, t):
+    stops = [(0.0, (10, 18, 40)), (0.45, (30, 45, 75)), (1.0, (70, 85, 110))]
+    vertical_gradient(draw, 0, w, stops, h)
+    draw_mountains_back(draw, w, h, (45, 58, 86), int(h*0.55), [160, 240, 180, 260, 200, 220, 170], seed=41)
+    draw_ground(draw, w, h, int(h*0.78), (210, 225, 235), (150, 165, 180))
+    # rocha abrigo
+    draw.polygon([(int(w*0.18),int(h*0.80)),(int(w*0.20),int(h*0.56)),(int(w*0.36),int(h*0.46)),(int(w*0.52),int(h*0.52)),(int(w*0.56),int(h*0.80))], fill=(85, 82, 90))
+    draw.polygon([(int(w*0.24),int(h*0.80)),(int(w*0.28),int(h*0.60)),(int(w*0.38),int(h*0.56)),(int(w*0.46),int(h*0.62)),(int(w*0.46),int(h*0.80))], fill=(35, 35, 45))
+    # neve por cima
+    draw.polygon([(int(w*0.20),int(h*0.56)),(int(w*0.36),int(h*0.46)),(int(w*0.52),int(h*0.52)),(int(w*0.46),int(h*0.54)),(int(w*0.36),int(h*0.50)),(int(w*0.26),int(h*0.58))], fill=(235, 242, 248))
+    draw_snow(draw, w, h, t, intensity=0.35, wind=0.2)
+
+
+def draw_igloo_scene(draw, w, h, scene, t):
+    stops = [(0.0, (14, 24, 52)), (0.5, (45, 70, 115)), (1.0, (110, 130, 150))]
+    vertical_gradient(draw, 0, w, stops, h)
+    draw_mountains_back(draw, w, h, (70, 88, 120), int(h*0.52), [140, 200, 160, 240, 180, 210, 150], seed=51)
+    draw_ground(draw, w, h, int(h*0.76), (220, 232, 242), (170, 185, 200))
+    # iglu
+    cx, cy = int(w*0.38), int(h*0.76)
+    rw, rh = 210, 130
+    draw.ellipse([cx-rw-6, cy-rh-6, cx+rw+6, cy+20], fill=(235, 242, 248))
+    draw.ellipse([cx-rw, cy-rh, cx+rw, cy+16], fill=(200, 218, 232), outline=(170, 190, 210), width=3)
+    # blocos
+    for row in range(4):
+        yy = cy - rh + 20 + row*35
+        off = 20 if row%2 else 0
+        for col in range(-3,4):
+            xx = cx + col*70 + off
+            draw.arc([xx-40, yy-18, xx+40, yy+18], 200, 340, fill=(160, 182, 205), width=2)
+    # entrada túnel
+    draw.ellipse([cx+rw-40, cy-50, cx+rw+60, cy+18], fill=(40, 55, 75))
+    draw.ellipse([cx+rw-30, cy-44, cx+rw+50, cy+12], fill=(25, 35, 55))
+    # brilho interno
+    draw.ellipse([cx+rw-10, cy-30, cx+rw+30, cy+6], fill=(255, 180, 90, 120))
+    draw_snow(draw, w, h, t, intensity=0.25, wind=0.15)
+
+
+def draw_hunt_scene(draw, w, h, scene, t):
+    stops = [(0.0, (18, 30, 58)), (0.5, (60, 88, 130)), (1.0, (140, 155, 170))]
+    vertical_gradient(draw, 0, w, stops, h)
+    draw_mountains_back(draw, w, h, (75, 92, 125), int(h*0.52), [120, 180, 150, 220, 160, 200, 140], seed=61)
+    draw_ground(draw, w, h, int(h*0.76), (225, 235, 245), (175, 190, 205))
+    # arbustos enterrados
+    for x in (200, 340, 1500, 1650):
+        draw.ellipse([x-50, int(h*0.74)-30, x+50, int(h*0.74)+20], fill=(90, 105, 110))
+        draw.ellipse([x-40, int(h*0.74)-22, x+40, int(h*0.74)+16], fill=(210, 225, 235))
+    # lebre (alvo)
+    hx, hy = int(w*0.72), int(h*0.73)
+    hop = abs(math.sin(t*2))*8
+    draw.ellipse([hx-22, hy-14-hop, hx+22, hy+10-hop], fill=(235, 240, 245), outline=(200,210,220))
+    draw.ellipse([hx+10, hy-36-hop, hx+20, hy-10-hop], fill=(235,240,245), outline=(200,210,220))
+    draw.ellipse([hx-20, hy-6-hop, hx-10, hy+2-hop], fill=(30,30,30))
+    # pegadas
+    for i in range(6):
+        px = int(w*0.58) + i*28
+        py = int(h*0.80) + (i%2)*10
+        draw.ellipse([px-6,py-3,px+6,py+3], fill=(180,195,210))
+    draw_snow(draw, w, h, t, intensity=0.2, wind=0.2)
+
+
+def draw_avalanche_scene(draw, w, h, scene, t):
+    stops = [(0.0, (30, 40, 60)), (0.5, (90, 105, 125)), (1.0, (150, 160, 175))]
+    vertical_gradient(draw, 0, w, stops, h)
+    draw_mountains_back(draw, w, h, (80, 90, 110), int(h*0.48), [200, 300, 240, 340, 260, 280, 220], seed=71)
+    # massa de avalanche
+    slide = (t * 120) % 300
+    for i in range(8):
+        yy = int(h*0.30) + i*70 + int(slide)
+        xx = int(w*0.15) + i*60
+        draw.ellipse([xx-220, yy-60, xx+420, yy+80], fill=(225, 235, 245, 180))
+    draw_ground(draw, w, h, int(h*0.74), (215, 228, 238), (160, 175, 190))
+    # nuvem de neve
+    for i in range(10):
+        nx = (i*220 + t*80) % (w+200) - 100
+        ny = int(h*0.55) + (i%3)*40
+        draw.ellipse([nx, ny, nx+260, ny+90], fill=(235, 242, 250, 120))
+    draw_snow(draw, w, h, t, intensity=0.95, wind=1.0)
+
+
+def draw_valley_scene(draw, w, h, scene, t):
+    # nascer do sol no vale seguro
+    stops = [(0.0, (40, 55, 110)), (0.35, (210, 120, 90)), (0.6, (250, 190, 120)), (1.0, (140, 170, 140))]
+    vertical_gradient(draw, 0, w, stops, h)
+    # sol
+    sx, sy = int(w*0.62), int(h*0.42)
+    for r in range(140, 0, -10):
+        a = int(18 * (r/140))
+        draw.ellipse([sx-r, sy-r, sx+r, sy+r], fill=(255, 220, 140, a))
+    draw.ellipse([sx-36, sy-36, sx+36, sy+36], fill=(255, 235, 170))
+    draw_mountains_back(draw, w, h, (90, 80, 110), int(h*0.50), [180, 260, 200, 320, 220, 260, 190], seed=81)
+    draw_mountains_back(draw, w, h, (110, 120, 130), int(h*0.60), [120, 170, 130, 200, 150, 180, 130], seed=82)
+    # vale com verde
+    draw_ground(draw, w, h, int(h*0.74), (210, 225, 220), (140, 160, 140))
+    draw.rectangle([0, int(h*0.80), w, h], fill=(95, 130, 90))
+    for i in range(0, w, 90):
+        hh2 = 40 + (i*7 % 30)
+        draw.polygon([(i, int(h*0.80)), (i+25, int(h*0.80)-hh2), (i+50, int(h*0.80))], fill=(50, 95, 60))
+    # arbustos
+    for x in (120, 420, 980, 1350, 1700):
+        draw.ellipse([x-60, int(h*0.78)-30, x+60, int(h*0.78)+20], fill=(70, 120, 70))
+    draw_snow(draw, w, h, t, intensity=0.06, wind=0.05)
+
+
+def draw_info_panel_scene(draw, w, h, scene, t):
+    stops = [(0.0, (10, 22, 46)), (0.45, (18, 40, 78)), (1.0, (6, 14, 28))]
+    vertical_gradient(draw, 0, w, stops, h)
+    # grade sutil
+    for x in range(0, w, 80):
+        draw.line([(x,0),(x,h)], fill=(60, 110, 160, 20), width=1)
+    for y in range(0, h, 80):
+        draw.line([(0,y),(w,y)], fill=(60, 110, 160, 20), width=1)
+    panel = scene.get("painel") or {}
+    titulo = panel.get("titulo", "PAINEL")
+    linhas = panel.get("linhas", [])
+    # caixa painel
+    pw, ph = int(w*0.72), int(h*0.52)
+    px, py = (w-pw)//2, int(h*0.18)
+    draw.rounded_rectangle([px, py, px+pw, py+ph], radius=22, fill=(12, 28, 52, 230), outline=(120, 190, 255), width=4)
+    draw.rounded_rectangle([px, py, px+pw, py+86], radius=22, fill=(20, 50, 90, 240))
+    draw.rectangle([px, py+60, px+pw, py+86], fill=(20, 50, 90, 240))
+    # titulo
+    tb = draw.textbbox((0,0), titulo, font=FONT_HUD)
+    draw.text((px + (pw-(tb[2]-tb[0]))//2, py+26), titulo, font=FONT_HUD, fill=PAL["amber"])
+    # linhas
+    y = py + 130
+    for i, ln in enumerate(linhas):
+        bullet = f"• {ln}"
+        draw.text((px+80, y), bullet, font=FONT_BOLD, fill=PAL["white"])
+        y += 86
+    # ícone simples
+    draw.ellipse([px+pw-180, py+150, px+pw-60, py+270], outline=(120,200,255), width=5)
+    draw.line([(px+pw-120, py+170),(px+pw-120, py+250)], fill=(120,200,255), width=4)
+    draw.line([(px+pw-160, py+210),(px+pw-80, py+210)], fill=(120,200,255), width=4)
+    draw_snow(draw, w, h, t, intensity=0.15, wind=0.1)
+
+
+def draw_scene_environment(draw, w, h, scene, t):
+    action = scene.get("acao", "penhasco")
+    dia = int(scene.get("dia", 1))
+    if action == "painel":
+        draw_info_panel_scene(draw, w, h, scene, t)
+    elif action in ("avalanche",):
+        draw_avalanche_scene(draw, w, h, scene, t)
+    elif action in ("cacando", "defendendo") and dia >= 16:
+        draw_hunt_scene(draw, w, h, scene, t)
+    elif action in ("construindo", "esculpindo") and 8 <= dia <= 15:
+        draw_igloo_scene(draw, w, h, scene, t)
+    elif action in ("descendo", "chegando") or dia >= 24:
+        if dia >= 30 or action == "chegando":
+            draw_valley_scene(draw, w, h, scene, t)
+        else:
+            draw_climb_scene(draw, w, h, scene, t)
+    elif action in ("escalando",):
+        draw_climb_scene(draw, w, h, scene, t)
+    elif action in ("abrigo_rocha", "fogueira") or (1 <= dia <= 7):
+        draw_rock_shelter_scene(draw, w, h, scene, t)
+    elif action in ("penhasco", "observando"):
+        draw_cliff_scene(draw, w, h, scene, t)
+    else:
+        draw_cliff_scene(draw, w, h, scene, t)
+
+
+def draw_fire(draw, w, h, t, intensity, cx=None, base_y=None):
     if intensity <= 0.01:
         return
-    cx = int(w * 0.30)
-    base_y = int(h * 0.82)
+    if cx is None:
+        cx = int(w * 0.30)
+    if base_y is None:
+        base_y = int(h * 0.82)
     draw.rounded_rectangle([cx - 70, base_y - 10, cx + 70, base_y + 18], radius=8, fill=(70, 40, 20), outline=(40, 20, 10))
     draw.rounded_rectangle([cx - 55, base_y - 24, cx + 60, base_y + 4], radius=8, fill=(85, 50, 25), outline=(40, 20, 10))
     flame_h = int(70 + 50 * intensity)
@@ -343,13 +536,13 @@ def sticker_stickman(draw, w, h, scene, t):
     stage = evolution_stage(dia)
     coat = COAT_COLORS[stage]
 
-    cx = int(w * 0.5)
-    feet_y = int(h * 0.80)
-    leg_len = 104
+    cx = int(w * 0.50)
+    feet_y = int(h * 0.84)
+    leg_len = 118
     cy = feet_y - leg_len
-    body_h = 250
-    head_r = 68
-    torso_w = 66
+    body_h = 275
+    head_r = 74
+    torso_w = 70
 
     leg_spread = 34
     bob = math.sin(t * 2.5) * 2.5
@@ -391,16 +584,16 @@ def sticker_stickman(draw, w, h, scene, t):
         bob = math.sin(t * 6) * 4
         look = 8
     elif action == "sentado":
-        feet_y = int(h * 0.82)
+        feet_y = int(h * 0.86)
         cy = feet_y - leg_len
-        body_h = 218
+        body_h = 238
         leg_spread = 54
         arm_l = (-60, 150)
         arm_r = (60, 150)
         bob = math.sin(t * 1.5) * 1.5
-    elif action == "fogueira":
-        body_h = 224
-        arm_l = (-104, 54)  # mão esticada para a fogueira (esquerda)
+    elif action in ("fogueira", "abrigo_rocha"):
+        body_h = 244
+        arm_l = (-104, 54)  # mão esticada para a fogueira
         arm_r = (74, 118)
         leg_spread = 46
         bob = math.sin(t * 3) * 2
@@ -415,19 +608,20 @@ def sticker_stickman(draw, w, h, scene, t):
         arm_r = (78, 120)
         bob = math.sin(t * 1.8) * 2
         look = 14
-    elif action == "observando":
+    elif action in ("observando", "penhasco"):
         arm_l = (-44, -8)  # mão na testa
         arm_r = (78, 118)
         bob = math.sin(t * 1.5) * 1.5
         look = 16
-    elif action == "construindo":
+        lean = -2
+    elif action in ("construindo", "esculpindo"):
         arm_l = (-30, 96)
         arm_r = (96, 48 + math.sin(t * 4) * 14)
         leg_spread = 44
         bob = abs(math.sin(t * 4)) * 4
         look = 8
     elif action == "cozinhando":
-        body_h = 232
+        body_h = 252
         arm_l = (-70, 120)
         arm_r = (96, 70)
         leg_spread = 44
@@ -452,7 +646,7 @@ def sticker_stickman(draw, w, h, scene, t):
     elif action == "defendendo":
         lean = 6
         arm_l = (-84, 96)
-        arm_r = (74, -150)  # tocha erguida
+        arm_r = (74, -150)  # arma erguida
         bob = math.sin(t * 5) * 2.5
         leg_spread = 44
         look = 18
@@ -462,6 +656,40 @@ def sticker_stickman(draw, w, h, scene, t):
         arm_r = (84 + step * 0.4, 128)
         bob = math.sin(t * 5) * 4
         leg_spread = 20 + abs(step) * 0.5
+        look = 10
+    elif action in ("escalando", "descendo"):
+        step = math.sin(t * 3) * 18
+        arm_l = (-92, 30 - step)
+        arm_r = (92, -20 + step)
+        leg_spread = 36
+        bob = math.sin(t * 3) * 3
+        lean = 6 if action == "descendo" else -4
+        look = 8
+    elif action == "cacando":
+        lean = 10
+        arm_l = (-50, 86)
+        arm_r = (120, 10 + math.sin(t * 2.5) * 8)  # lança pronta
+        leg_spread = 46
+        bob = math.sin(t * 2) * 2
+        look = 18
+    elif action == "avalanche":
+        lean = -12
+        arm_l = (-110, 20)
+        arm_r = (90, -40)
+        leg_spread = 54
+        bob = abs(math.sin(t * 6)) * 5
+        look = -18
+    elif action == "chegando":
+        step = math.sin(t * 4) * 18
+        arm_l = (-70, -20)
+        arm_r = (90, -60)  # braço erguido vitória
+        leg_spread = 28 + abs(step) * 0.4
+        bob = math.sin(t * 4) * 3
+        look = 6
+    elif action == "painel":
+        arm_l = (-70, 120)
+        arm_r = (100, 60)
+        bob = math.sin(t * 1.5) * 1.5
         look = 10
 
     shoulder_y = cy - body_h + bob
@@ -477,9 +705,10 @@ def sticker_stickman(draw, w, h, scene, t):
         draw.line([(x0, y0), (x1, y1)], fill=PAL["white"], width=ow, joint="curve")
         draw.line([(x0, y0), (x1, y1)], fill=color, width=width, joint="curve")
 
-    # sombra no chão
-    shadow_w = int(120 + leg_spread * 1.4)
-    draw.ellipse([cx - shadow_w, feet_y - 18, cx + shadow_w, feet_y + 34], fill=(0, 0, 0, 96))
+    # sombra no chão (mais forte para destacar o sticker)
+    shadow_w = int(140 + leg_spread * 1.5)
+    draw.ellipse([cx - shadow_w, feet_y - 16, cx + shadow_w, feet_y + 40], fill=(0, 0, 0, 120))
+    draw.ellipse([cx - int(shadow_w*0.6), feet_y - 6, cx + int(shadow_w*0.6), feet_y + 24], fill=(0, 0, 0, 70))
 
     # capa pesada (último estágio)
     if stage >= 4:
@@ -545,6 +774,10 @@ def sticker_stickman(draw, w, h, scene, t):
     weapon = None
     if action == "defendendo":
         weapon = "torch"
+    elif action in ("cacando", "descendo", "escalando", "avalanche"):
+        weapon = "spear"
+    elif action in ("construindo", "esculpindo") and 8 <= dia <= 15:
+        weapon = "knife"
     elif stage >= 3:
         weapon = "axe"
     elif stage == 2:
@@ -729,18 +962,31 @@ def compose_frame(scene, t, scene_duration, total_scenes, sentence_text):
     img = Image.new("RGBA", (W, H), (0, 0, 0, 255))
     draw = ImageDraw.Draw(img, "RGBA")
 
-    draw_background(draw, W, H, scene, t)
-    draw_fire(draw, W, H, t, float(scene.get("fogo", 0.0)))
-    draw_bear(draw, W, H, scene, t)
-    sticker_stickman(draw, W, H, scene, t)  # personagem sticker centralizado
+    draw_scene_environment(draw, W, H, scene, t)
+
+    # fogo posicionado conforme cenário
+    fogo = float(scene.get("fogo", 0.0))
+    if fogo > 0.01:
+        action = scene.get("acao", "")
+        dia = int(scene.get("dia", 1))
+        if action in ("abrigo_rocha", "fogueira") or (1 <= dia <= 7):
+            draw_fire(draw, W, H, t, fogo, cx=int(W*0.42), base_y=int(H*0.80))
+        elif 8 <= dia <= 15:
+            draw_fire(draw, W, H, t, fogo, cx=int(W*0.68), base_y=int(H*0.80))
+        else:
+            draw_fire(draw, W, H, t, fogo, cx=int(W*0.32), base_y=int(H*0.82))
+
+    # sem bloco branco à direita e sem texto de cena; personagem sticker alto
+    if scene.get("acao") != "painel":
+        sticker_stickman(draw, W, H, scene, t)
     draw_hud(draw, scene, W)
     draw_subtitle(draw, sentence_text, W, H)
 
-    # vinheta suave (mantém o foco no centro)
+    # vinheta suave
     vignette = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     vd = ImageDraw.Draw(vignette, "RGBA")
-    for i in range(140):
-        alpha = int(0.35 * i)
+    for i in range(120):
+        alpha = int(0.30 * i)
         vd.rectangle([i, i, W - i, H - i], outline=(2, 8, 16, alpha))
     img = Image.alpha_composite(img, vignette)
 
@@ -808,10 +1054,13 @@ def build_scene_mix(sm, use_sfx=True):
 
     if use_sfx:
         # Ambiência: vento (nevasca) + tom de caverna + drone baixo
-        wind_lvl = 0.04 + 0.14 * nevasca
+        action = scene.get("acao", "sentado")
+        wind_lvl = 0.05 + 0.16 * nevasca
+        if action in ("penhasco", "escalando", "descendo", "avalanche"):
+            wind_lvl += 0.05
         m.wind_bed([(0, wind_lvl * 0.6), (1.2, wind_lvl), (max(1.3, dur - 1.2), wind_lvl), (dur, wind_lvl * 0.4)])
-        m.room_bed([(0, 0.30 + 0.10 * fogo), (dur, 0.30 + 0.10 * fogo)])
-        m.drone([(0, 0.07 + 0.05 * fogo), (dur, 0.05 + 0.05 * fogo)])
+        m.room_bed([(0, 0.26 + 0.10 * fogo), (dur, 0.26 + 0.10 * fogo)])
+        m.drone([(0, 0.06 + 0.05 * fogo), (dur, 0.05 + 0.05 * fogo)])
 
         # Fogo: estalos graves/baixos (sons da skill: impactsoft/cloth como textura)
         if fogo > 0.05:
@@ -830,19 +1079,20 @@ def build_scene_mix(sm, use_sfx=True):
                 m.sfx("cloth1", rnd.uniform(0.6, max(0.7, dur - 1)), 0.72, 1900, 0.035 * fogo, rnd.uniform(-.2, .2), .2)
 
         # Passos (skill sfx footstep-*)
-        if action in ("caminhando", "saindo"):
+        if action in ("caminhando", "saindo", "escalando", "descendo", "cacando", "chegando", "explorando"):
             t = 0.7
+            step_gap = 0.75 if action in ("escalando", "descendo") else 0.55
             while t < dur - 0.6:
                 pan = -0.3 if int(t * 2) % 2 == 0 else 0.3
-                m.step(t, pan=pan, g=0.075, surface="concrete")
-                t += 0.55
+                m.step(t, pan=pan, g=0.07, surface="concrete")
+                t += step_gap
 
         # Construção / fogueira / cozinhar: impactos reais da skill
-        if action == "construindo":
+        if action in ("construindo", "esculpindo", "abrigo_rocha"):
             t = 1.0
             while t < dur - 0.8:
-                m.sfx("impactwood-medium-000", t, 0.55, 900, 0.11, rnd.uniform(-.3, .3), .3)
-                t += rnd.uniform(1.4, 2.4)
+                m.sfx("impactwood-medium-000", t, 0.55, 900, 0.10, rnd.uniform(-.3, .3), .3)
+                t += rnd.uniform(1.2, 2.2)
         elif action in ("fogueira", "cozinhando"):
             t = 1.2
             while t < dur - 0.8:
@@ -852,6 +1102,13 @@ def build_scene_mix(sm, use_sfx=True):
             m.splash(min(dur * 0.55, max(0.6, dur - 2.0)), g=0.15)
         elif action == "dormindo":
             m.sigh(min(dur * 0.5, max(0.8, dur - 2.0)), g=0.10)
+
+        # Avalanche / perigo
+        if action == "avalanche":
+            m.thunder(0.8, g=0.18, pan=0.0)
+            m.sfx("impactsoft-heavy-000", 1.2, 0.35, 140, 0.28, -0.1, .4)
+        if action in ("defendendo",) and scene.get("urso"):
+            pass
 
         # Rangidos de gelo/caverna nas noites frias (skill sfx creak*)
         if scene.get("momento") == "noite" and nevasca > 0.5:
