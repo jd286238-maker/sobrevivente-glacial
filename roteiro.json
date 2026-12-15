@@ -1,6 +1,6 @@
 {
-  "titulo": "Era Glacial: Preso no Topo de uma Montanha Congelada do Dia 1 ao Dia 30",
-  "episodio": 4,
+  "titulo": "Era Glacial: Preso Numa Ilha Congelada do Dia 1 ao Dia 30",
+  "episodio": 5,
   "duracao_alvo_minutos": 10,
   "resolucao": [
     1920,
@@ -15,410 +15,410 @@
     {
       "id": 1,
       "dia": 1,
-      "temperatura_fora": -55,
+      "temperatura_fora": -48,
       "temperatura_dentro": -18,
-      "acao": "penhasco",
+      "acao": "observando",
       "momento": "dia",
-      "nevasca": 0.7,
+      "nevasca": 0.6,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Eu acordei no topo de uma montanha congelada, sem trilha e sem lembrança de como subi. O vento a menos cinquenta e cinco graus cortava meu rosto como lâmina. Abaixo de mim só havia abismo branco. No primeiro dia, a única missão era não cair e não dormir."
+      "narracao": "Acordei preso numa ilha de gelo, cercado por icebergs. O mar batia na praia congelada e trazia pedaços de madeira. A menos quarenta e oito graus, cada respiração queimava. No primeiro dia, olhei o horizonte e entendi: ninguém viria me buscar. Eu precisava recolher madeira e construir abrigo."
     },
     {
       "id": 2,
       "dia": 2,
-      "temperatura_fora": -55,
-      "temperatura_dentro": -16,
+      "temperatura_fora": -49,
+      "temperatura_dentro": -15,
       "acao": "painel",
       "momento": "dia",
-      "nevasca": 0.5,
+      "nevasca": 0.55,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Painel um: o topo exposto. Acima da linha das árvores, o vento rouba calor vinte vezes mais rápido. Sem abrigo, o corpo perde força em minutos. A regra era simples: primeiro bloquear o vento, depois pensar em comida, depois procurar saída. Cada decisão errada custava energia preciosa.",
+      "narracao": "Painel um: a praia de gelo. Os icebergs cercam a ilha e o mar empurra madeira para a areia congelada. Recolher tábuas antes que o mar as leve. Montar uma barreira contra o vento vem primeiro. Sem abrigo, o calor some em minutos críticos. Prioridade: recolher, proteger, aquecer.",
       "painel": {
-        "titulo": "PAINEL 1: TOPO EXPOSTO",
+        "titulo": "PAINEL 1: PRAIA DE GELO",
         "linhas": [
-          "Vento acelera perda de calor",
-          "Prioridade: bloquear o vento",
-          "Sem abrigo = hipotermia rápida"
+          "Icebergs cercam a ilha",
+          "Mar traz madeira para a praia",
+          "Abrigo vem antes da comida"
         ]
       }
     },
     {
       "id": 3,
       "dia": 3,
-      "temperatura_fora": -54,
-      "temperatura_dentro": -12,
-      "acao": "abrigo_rocha",
-      "momento": "noite",
-      "nevasca": 0.6,
-      "fogo": 0.0,
+      "temperatura_fora": -47,
+      "temperatura_dentro": -13,
+      "acao": "caminhando",
+      "momento": "dia",
+      "nevasca": 0.65,
+      "fogo": 0.1,
       "urso": false,
-      "narracao": "Encontrei uma fenda entre duas rochas e comecei a cavar com as mãos endurecidas. Arrastei pedras para fechar as frestas e empilhei neve para selar o vento. Não era confortável, mas o abrigo na rocha cortou o golpe do ar. Pela primeira vez, respirei sem dor."
+      "narracao": "Passei o dia caminhando pela praia de gelo, com botas molhadas. Recolhi tábuas e galhos que o mar deixou entre os icebergs. Cada tábua era parede baixa. Empilhei neve sobre a madeira e criei um abrigo pequeno. À noite, o vento passou por cima, e eu fiquei vivo."
     },
     {
       "id": 4,
       "dia": 4,
-      "temperatura_fora": -56,
-      "temperatura_dentro": -10,
+      "temperatura_fora": -50,
+      "temperatura_dentro": -11,
       "acao": "abrigo_rocha",
       "momento": "noite",
-      "nevasca": 0.8,
-      "fogo": 0.3,
+      "nevasca": 0.75,
+      "fogo": 0.35,
       "urso": false,
-      "narracao": "A noite caiu cedo e a temperatura despencou. Consegui acender uma pequena chama com gravetos secos escondidos na mochila e pedras de faísca. O fogo era fraco, mas esquentava meus dedos. Encostado na rocha, ouvi o gelo estalar lá fora como vidro quebrando."
+      "narracao": "O quarto dia trouxe rajadas piores. Dentro do abrigo de madeira e neve, encostei as tábuas umas nas outras. Acendi uma fagulha com pedra e gravetos recolhidos na praia. A chama tremia, mas aquecia meus dedos. O gelo estalava fora, e o mar recuava. Dormir ali parecia possível."
     },
     {
       "id": 5,
       "dia": 5,
-      "temperatura_fora": -53,
-      "temperatura_dentro": -8,
-      "acao": "painel",
+      "temperatura_fora": -46,
+      "temperatura_dentro": -9,
+      "acao": "abrigo_rocha",
       "momento": "dia",
-      "nevasca": 0.4,
-      "fogo": 0.2,
+      "nevasca": 0.5,
+      "fogo": 0.3,
       "urso": false,
-      "narracao": "Painel dois: abrigo na rocha. Uma parede de pedra bloqueia o vento e reflete o calor do fogo. A entrada deve ficar baixa e virada contra a rajada. Mesmo um espaço pequeno pode subir alguns graus e salvar energia vital durante a noite. Ali o corpo conseguia descansar.",
-      "painel": {
-        "titulo": "PAINEL 2: ABRIGO NA ROCHA",
-        "linhas": [
-          "Pedra bloqueia vento",
-          "Entrada baixa e protegida",
-          "Poucos graus salvam vidas"
-        ]
-      }
+      "narracao": "No quinto dia, apertei a entrada do abrigo com tábuas e neve. O vento forte entre os icebergs procurava frestas, mas a barreira aguentava. Uma chama pequena bastava para defender o corpo. Sem proteção, o frio atravessava roupas e roubava força. Cubra-se, cuide da chama e descanse logo."
     },
     {
       "id": 6,
       "dia": 6,
-      "temperatura_fora": -54,
-      "temperatura_dentro": -7,
-      "acao": "penhasco",
+      "temperatura_fora": -45,
+      "temperatura_dentro": -8,
+      "acao": "painel",
       "momento": "dia",
-      "nevasca": 0.5,
-      "fogo": 0.2,
+      "nevasca": 0.45,
+      "fogo": 0.3,
       "urso": false,
-      "narracao": "De manhã, saí do abrigo para mapear o topo. Marquei pedras com carvão e observei onde o vento batia mais forte. Cada passo era calculado, porque o gelo escondia buracos. Aprendi o contorno da montanha e achei um corredor de neve mais firme para descer depois."
+      "narracao": "Painel dois: madeira à deriva. Nem todo galho serve; retire a casca encharcada e seque o miolo perto do fogo. Pedras limpas seguram a chama sem rachar. O mar devolve tábuas, mas gelo salgado. Prove, derreta, escolha. Recolher com método rende mais energia do que correr sem plano.",
+      "painel": {
+        "titulo": "PAINEL 2: MADEIRA À DERIVA",
+        "linhas": [
+          "Seque o miolo perto do fogo",
+          "Use pedras limpas na fogueira",
+          "Gelo salgado não é água"
+        ]
+      }
     },
     {
       "id": 7,
       "dia": 7,
-      "temperatura_fora": -52,
-      "temperatura_dentro": -6,
+      "temperatura_fora": -44,
+      "temperatura_dentro": -7,
       "acao": "abrigo_rocha",
       "momento": "noite",
-      "nevasca": 0.6,
-      "fogo": 0.4,
+      "nevasca": 0.7,
+      "fogo": 0.5,
       "urso": false,
-      "narracao": "No sétimo dia, fortalecei o abrigo com blocos de neve dura. O fogo ficou estável e derreti gelo para beber. Meu corpo ainda tremia, mas minha cabeça estava clara. Eu precisava de um abrigo melhor. O plano era descer um pouco e esculpir um iglu de gelo."
+      "narracao": "No sétimo dia, o abrigo já resistia a duas noites de vento. Aumentei a parede com mais tábuas e neve compacta. O fogo ficou pequeno e constante, protegido entre pedras. Os icebergs mudavam de lugar na maré. A ilha continuava fechada, mas eu tinha um lugar para esperar."
     },
     {
       "id": 8,
       "dia": 8,
-      "temperatura_fora": -50,
+      "temperatura_fora": -43,
       "temperatura_dentro": -6,
-      "acao": "escalando",
+      "acao": "observando",
       "momento": "dia",
-      "nevasca": 0.4,
+      "nevasca": 0.5,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Desci com cuidado por uma encosta íngreme, cravando os pés na neve dura. Cada metro exigia silêncio e equilíbrio. Achei um platô protegido do vento, com neve compacta perfeita. Ali, com as mãos e uma lâmina improvisada, comecei a marcar o círculo do meu futuro iglu."
+      "narracao": "No oitavo dia, subi a um ponto alto da praia para observar o mar. Os icebergs formavam uma muralha, e a madeira seguia presa entre eles. Marquei onde a água trazia galhos. Também vi gelo transparente, sem sal, longe da espuma. Fome apertava; pescar no gelo era urgente."
     },
     {
       "id": 9,
       "dia": 9,
-      "temperatura_fora": -49,
+      "temperatura_fora": -42,
       "temperatura_dentro": -5,
       "acao": "painel",
       "momento": "dia",
-      "nevasca": 0.3,
+      "nevasca": 0.45,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Painel três: por que um iglu funciona. A neve compacta guarda bolsas de ar que isolam o frio. Dentro de um iglu bem fechado, o calor do corpo pode elevar a temperatura. Paredes grossas e entrada baixa prendem o ar quente lá dentro. Era engenharia simples e genial.",
+      "narracao": "Painel três: hipotermia na água congelante. Mesmo poucos segundos dentro d'água roubam calor do corpo mais depressa que o ar. O frio tira o fôlego, atrapalha os músculos e confunde a mente. Nunca mergulhe sem plano. Se cair, saia rápido, retire roupas molhadas e procure fogo de imediato.",
       "painel": {
-        "titulo": "PAINEL 3: O IGLU",
+        "titulo": "PAINEL 3: HIPOTERMIA NA ÁGUA",
         "linhas": [
-          "Neve compacta isola o frio",
-          "Ar parado retém calor",
-          "Entrada baixa segura o ar quente"
+          "Água congela o corpo mais que o ar",
+          "Saia da água sem hesitar",
+          "Tire roupas molhadas e aqueça-se"
         ]
       }
     },
     {
       "id": 10,
       "dia": 10,
-      "temperatura_fora": -51,
-      "temperatura_dentro": -4,
-      "acao": "construindo",
-      "momento": "dia",
-      "nevasca": 0.4,
-      "fogo": 0.0,
-      "urso": false,
-      "narracao": "Cortei blocos de neve com minha ferramenta de osso e pedra. Cada bloco pesava muito, mas encaixava como tijolo. Levantei a primeira fileira em círculo, deixando uma abertura estreita. O trabalho aquecia meus braços enquanto o vento soprava lá em cima, longe do platô."
-    },
-    {
-      "id": 11,
-      "dia": 11,
-      "temperatura_fora": -50,
-      "temperatura_dentro": -3,
-      "acao": "construindo",
-      "momento": "dia",
-      "nevasca": 0.3,
-      "fogo": 0.0,
-      "urso": false,
-      "narracao": "Na segunda fileira, inclinei os blocos para dentro, criando a curva da cúpula. A neve rangia, mas sustentava. Raspava as juntas com cuidado para vedar as frestas. Construir um iglu exigia paciência. Um bloco torto podia derrubar tudo, e eu não teria forças para recomeçar."
-    },
-    {
-      "id": 12,
-      "dia": 12,
-      "temperatura_fora": -52,
-      "temperatura_dentro": -2,
-      "acao": "construindo",
+      "temperatura_fora": -44,
+      "temperatura_dentro": -5,
+      "acao": "escalando",
       "momento": "dia",
       "nevasca": 0.5,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Fechei a parte mais alta da cúpula e abri um túnel baixo na entrada. O túnel obrigava o ar frio a ficar embaixo. Dentro, alisei as paredes para evitar goteiras. Quando coloquei a última placa de neve, o silêncio ficou profundo. O iglu estava de pé."
+      "narracao": "Para alcançar galhos presos num iceberg, escalei a face inclinada com cuidado. Cravei os pés na neve e usei uma tábua como bastão. O gelo rangeu, mas aguentou. Recolhi três pedaços de madeira e desci devagar. Com eles, começaria a furar a camada de gelo para pescar ali."
+    },
+    {
+      "id": 11,
+      "dia": 11,
+      "temperatura_fora": -41,
+      "temperatura_dentro": -4,
+      "acao": "bebendo",
+      "momento": "dia",
+      "nevasca": 0.4,
+      "fogo": 0.3,
+      "urso": false,
+      "narracao": "Derreti gelo doce numa pedra rasa, longe da água salgada. A chama lambeu o recipiente até virar água escura e limpa. Bebi devagar, aquecendo a garganta. O líquido voltou aos músculos e clareou minha cabeça. Sem fogo, aquele gelo seria só perigo. Cada gole era energia naquele dia."
+    },
+    {
+      "id": 12,
+      "dia": 12,
+      "temperatura_fora": -40,
+      "temperatura_dentro": -3,
+      "acao": "construindo",
+      "momento": "dia",
+      "nevasca": 0.4,
+      "fogo": 0.0,
+      "urso": false,
+      "narracao": "Com a madeira recolhida, montei uma armação baixa e cobri com blocos de neve. O objetivo era proteger o buraco de pesca do vento. Deixei uma entrada estreita e vedei as frestas com neve mole. O trabalho custou suor, mesmo a menos quarenta graus. A estrutura parecia sólida."
     },
     {
       "id": 13,
       "dia": 13,
-      "temperatura_fora": -48,
-      "temperatura_dentro": -1,
-      "acao": "painel",
-      "momento": "noite",
-      "nevasca": 0.3,
-      "fogo": 0.5,
+      "temperatura_fora": -39,
+      "temperatura_dentro": -2,
+      "acao": "construindo",
+      "momento": "dia",
+      "nevasca": 0.35,
+      "fogo": 0.2,
       "urso": false,
-      "narracao": "Painel quatro: calor dentro do iglu. Uma chama pequena e o calor do corpo bastam para aquecer o ar preso. A parede interna derrete de leve e congela de novo, selando rachaduras. Com isso, o abrigo vira uma cápsula de sobrevivência no gelo. O silêncio lá dentro trazia paz.",
-      "painel": {
-        "titulo": "PAINEL 4: CALOR NO IGLU",
-        "linhas": [
-          "Chama pequena + corpo aquecem",
-          "Parede interna sela rachaduras",
-          "Ar preso = sobrevivência"
-        ]
-      }
+      "narracao": "Furei o gelo com a ponta de uma tábua endurecida no fogo. Bati centenas de vezes até a água escura aparecer. O buraco ficou estreito, forte o bastante para segurar meu peso. Preparei uma linha de fibra e uma lasca afiada. Toda a paciência era parte da pesca."
     },
     {
       "id": 14,
       "dia": 14,
-      "temperatura_fora": -47,
-      "temperatura_dentro": 2,
-      "acao": "construindo",
-      "momento": "noite",
-      "nevasca": 0.2,
-      "fogo": 0.6,
+      "temperatura_fora": -38,
+      "temperatura_dentro": -1,
+      "acao": "painel",
+      "momento": "dia",
+      "nevasca": 0.4,
+      "fogo": 0.2,
       "urso": false,
-      "narracao": "Acendi uma lamparina de gordura dentro do iglu e senti a diferença. O ar ficou menos agressivo e meus dedos voltaram a se mover. Derreti neve num recipiente de pedra e tomei água morna. Naquela noite, dormi algumas horas seguidas, algo raro desde o primeiro dia."
+      "narracao": "Painel quatro: gelo doce. O gelo azulado e sem sal é a fonte mais segura da ilha. Derreta sempre em recipiente limpo e nunca direto na boca. A água salgada piora a desidratação. Beba pouco e constante. Hidratar é tão vital quanto defender o corpo contra o frio.",
+      "painel": {
+        "titulo": "PAINEL 4: GELO DOCE",
+        "linhas": [
+          "Gelo azulado e sem sal é seguro",
+          "Derreta em recipiente limpo",
+          "Água salgada piora a desidratação"
+        ]
+      }
     },
     {
       "id": 15,
       "dia": 15,
-      "temperatura_fora": -49,
-      "temperatura_dentro": 1,
-      "acao": "construindo",
-      "momento": "dia",
-      "nevasca": 0.4,
-      "fogo": 0.4,
+      "temperatura_fora": -37,
+      "temperatura_dentro": 0,
+      "acao": "cozinhando",
+      "momento": "noite",
+      "nevasca": 0.5,
+      "fogo": 0.6,
       "urso": false,
-      "narracao": "Reforcei o iglu com uma camada extra de neve e fiz uma prateleira interna para guardar ferramentas. Marquei a saída com uma vara para achar no escuro. O abrigo estava pronto. Mas a comida estava acabando. No dia seguinte, eu teria que caçar na encosta branca."
+      "narracao": "Pesquei um peixe pequeno na fenda e levei para o abrigo. Limpei, espeteei em graveto e aproximei da chama. O cheiro de comida quente mudou tudo. Comi devagar e bebi água de gelo derretido. No dia quinze, percebi que a ilha podia me alimentar, por mais alguns dias."
     },
     {
       "id": 16,
       "dia": 16,
-      "temperatura_fora": -46,
+      "temperatura_fora": -36,
       "temperatura_dentro": -2,
       "acao": "cacando",
       "momento": "dia",
-      "nevasca": 0.3,
+      "nevasca": 0.8,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Saí do iglu com uma lança de madeira e ponta de pedra. Na encosta, vi pegadas de lebre na neve fresca. Andei devagar, controlando a respiração para não gastar energia. A fome apertava, mas eu sabia que um erro no gelo custaria mais caro que um estômago vazio."
+      "narracao": "Na manhã do dia dezesseis, a nevasca engoliu a praia. O vento empurrava neve para dentro do abrigo. Fui até o buraco de pesca e senti algo puxar a linha. Puxei com cuidado, sem pressa. O peixe escapou, mas a luta me deu força. O frio era outro."
     },
     {
       "id": 17,
       "dia": 17,
-      "temperatura_fora": -47,
+      "temperatura_fora": -37,
       "temperatura_dentro": -4,
-      "acao": "cacando",
+      "acao": "observando",
       "momento": "dia",
-      "nevasca": 0.4,
+      "nevasca": 0.85,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Segui rastros por horas até avistar uma lebre branca perto de arbustos enterrados. Esperei o momento certo e lancei a lança. Errei por pouco. O animal sumiu na neve. Fiquei parado, frustrado, mas aprendi a ler o vento e a inclinação da encosta para a próxima tentativa."
+      "narracao": "Deixei marcas de passos na neve e vi outras, muito maiores. Eram patas de urso polar, abertas como pás. O dono daquelas patas estava muito perto. Voltei ao abrigo sem correr, guardando a lança. A nevasca apagava os rastros. Naquele dia, percebi que a ilha não estava sozinha."
     },
     {
       "id": 18,
       "dia": 18,
-      "temperatura_fora": -45,
+      "temperatura_fora": -38,
       "temperatura_dentro": -3,
       "acao": "painel",
       "momento": "dia",
-      "nevasca": 0.3,
+      "nevasca": 0.9,
       "fogo": 0.0,
       "urso": false,
-      "narracao": "Painel cinco: caçar na neve. Na montanha, cada movimento gasta calor e energia. O caçador deve andar contra o vento, usar o terreno como cobertura e atacar de perto. Errar o alvo faz parte. Desistir, não. Planejamento, paciência e leitura do terreno são as armas principais.",
+      "narracao": "Painel cinco: urso polar gigante. Na tempestade, ele pode aparecer sem aviso e chegar muito perto. Não corra: correr convida à perseguição. Mantenha fogo alto, fale baixo e recue de lado. Proteja a comida e nunca encoste. O objetivo não é vencer, é sobreviver até o resgate final.",
       "painel": {
-        "titulo": "PAINEL 5: CAÇA NA NEVE",
+        "titulo": "PAINEL 5: URSO POLAR GIGANTE",
         "linhas": [
-          "Mover-se gasta energia",
-          "Ataque curto e preciso",
-          "Ler vento e terreno"
+          "Não corra do urso",
+          "Fogo alto e voz baixa",
+          "Recue de lado sem encostar"
         ]
       }
     },
     {
       "id": 19,
       "dia": 19,
-      "temperatura_fora": -44,
+      "temperatura_fora": -39,
       "temperatura_dentro": -2,
-      "acao": "cacando",
-      "momento": "dia",
-      "nevasca": 0.2,
-      "fogo": 0.0,
-      "urso": false,
-      "narracao": "No dia dezenove, tive outra chance. Uma lebre passou perto das pedras onde eu estava escondido. Desta vez, esperei ela virar de lado e avancei um passo só. A lança acertou. Agradeci em silêncio. Havia comida para alguns dias e força para continuar a descida."
+      "acao": "defendendo",
+      "momento": "noite",
+      "nevasca": 0.95,
+      "fogo": 0.5,
+      "urso": true,
+      "narracao": "O urso apareceu entre os icebergs, enorme e branco na nevasca. Fiquei imóvel, segurando o fogo alto ao lado do abrigo. Ele avançou, farejou a madeira e parou a poucos passos. Seus olhos brilhavam. Eu respirava curto, pronto para recuar sem virar as costas. Naquela noite, não dormi."
     },
     {
       "id": 20,
       "dia": 20,
-      "temperatura_fora": -46,
-      "temperatura_dentro": 0,
-      "acao": "cacando",
+      "temperatura_fora": -40,
+      "temperatura_dentro": -2,
+      "acao": "defendendo",
       "momento": "noite",
-      "nevasca": 0.5,
-      "fogo": 0.5,
-      "urso": false,
-      "narracao": "Enquanto assava a carne perto do iglu, ouvi uivos baixos vindo da encosta. Lobos das neves cercavam o cheiro de comida. Peguei a lança e mantive o fogo alto. Os olhos brilhavam na escuridão. Eu gritava e batia a lança no gelo para parecer maior."
+      "nevasca": 0.9,
+      "fogo": 0.6,
+      "urso": true,
+      "narracao": "Na noite seguinte, o urso voltou e golpeou a parede do abrigo. A madeira rangeu, mas resistiu. Joguei brasas para o lado dele e bati com a lança no gelo. O barulho o fez recuar alguns metros. Fiquei entre a fenda e o fogo, imóvel, calado, sem piscar."
     },
     {
       "id": 21,
       "dia": 21,
-      "temperatura_fora": -48,
+      "temperatura_fora": -38,
       "temperatura_dentro": -1,
-      "acao": "defendendo",
-      "momento": "noite",
-      "nevasca": 0.7,
-      "fogo": 0.7,
-      "urso": false,
-      "narracao": "Os lobos avançaram em círculo, testando minha coragem. Joguei brasas na direção deles e golpeei o ar com a lança. Um chegou perto demais e recuou quando a ponta raspou seu pelo. Depois de um tempo tenso, a matilha sumiu na nevasca. Eu tremia, mas estava vivo."
+      "acao": "observando",
+      "momento": "dia",
+      "nevasca": 0.88,
+      "fogo": 0.5,
+      "urso": true,
+      "narracao": "Pela manhã, ele ainda esperava fora, imóvel como uma rocha. A nevasca cobria minhas botas. Escolhi não atacar. Mantive a distância e joguei mais madeira no fogo. Passamos horas assim, eu observando cada movimento dele, contando respirações. A tensão era pior que o frio, e a fome crescia."
     },
     {
       "id": 22,
       "dia": 22,
-      "temperatura_fora": -50,
-      "temperatura_dentro": -6,
+      "temperatura_fora": -36,
+      "temperatura_dentro": -3,
       "acao": "avalanche",
       "momento": "dia",
-      "nevasca": 0.9,
-      "fogo": 0.0,
-      "urso": false,
-      "narracao": "Um estrondo cortou a manhã. A neve acima do platô começou a deslizar em uma avalanche. Corri para o lado, tropecei e me agarrei numa rocha. A massa branca passou rugindo, levando parte das minhas provisões. Quando o silêncio voltou, metade do caminho tinha sumido."
+      "nevasca": 0.98,
+      "fogo": 0.3,
+      "urso": true,
+      "narracao": "De repente, um bloco gigante de gelo desabou do maior iceberg e caiu na praia com um estrondo. A neve voou, e o urso rugiu atrás da poeira branca. Corri para o lado, tropecei e me agarrei à madeira. Quando a poeira baixou, parte do abrigo tinha desaparecido."
     },
     {
       "id": 23,
       "dia": 23,
-      "temperatura_fora": -51,
-      "temperatura_dentro": -5,
-      "acao": "avalanche",
-      "momento": "dia",
-      "nevasca": 0.8,
-      "fogo": 0.0,
-      "urso": false,
-      "narracao": "Depois da avalanche, a encosta ficou instável e perigosa. Testei cada passo com a lança antes de apoiar o peso. Abri um caminho lento, longe das placas soltas de neve. O medo era constante, mas parar ali significava congelar. Eu precisava descer para o vale."
+      "temperatura_fora": -35,
+      "temperatura_dentro": -2,
+      "acao": "defendendo",
+      "momento": "noite",
+      "nevasca": 0.9,
+      "fogo": 0.6,
+      "urso": true,
+      "narracao": "O urso avançou de novo, agora sem medo do fogo. Levantei a lança e gritei, mantendo o peito voltado para ele. Recuei passo a passo até a beira da água. Ele parou, farejou e virou para os icebergs. Eu tremia muito, mas ainda não tinha perdido o abrigo."
     },
     {
       "id": 24,
       "dia": 24,
-      "temperatura_fora": -43,
-      "temperatura_dentro": -2,
-      "acao": "descendo",
-      "momento": "dia",
-      "nevasca": 0.4,
-      "fogo": 0.0,
+      "temperatura_fora": -33,
+      "temperatura_dentro": 1,
+      "acao": "fogueira",
+      "momento": "noite",
+      "nevasca": 0.7,
+      "fogo": 0.9,
       "urso": false,
-      "narracao": "Comecei a descida final pela borda de um abismo profundo. De um lado, a parede de gelo; do outro, o vazio. Amarrrei uma corda improvisada na cintura e finquei a lança como apoio. Cada passo era lento. O vento batia, mas o vale parecia mais próximo."
+      "narracao": "Com o urso longe, reconstruí o abrigo e preparei uma fogueira gigante na praia. Empilhei madeira seca sobre pedras, deixando as chamas subirem alto. A luz cortava a nevasca e iluminava os icebergs. A cada hora, jogava mais lenha. Um navio no horizonte poderia me ver, se existisse."
     },
     {
       "id": 25,
       "dia": 25,
-      "temperatura_fora": -42,
-      "temperatura_dentro": -1,
+      "temperatura_fora": -31,
+      "temperatura_dentro": 2,
       "acao": "painel",
       "momento": "dia",
-      "nevasca": 0.3,
-      "fogo": 0.0,
+      "nevasca": 0.5,
+      "fogo": 1.0,
       "urso": false,
-      "narracao": "Painel seis: descer com segurança. Em terreno congelado, três pontos de apoio salvam vidas. A corda deve ficar presa em rochas firmes. Olhar longe demais aumenta o medo, então o foco é no próximo passo. Devagar também é avançar. Calma e método venciam o abismo.",
+      "narracao": "Painel final: fogo de sinalização. Uma chama alta e visível de longe vale mais que força. Empilhe lenha seca sobre pedras, alimente o fogo sem parar e mantenha o local livre. Três colunas de fumaça chamam atenção melhor que uma. Cuide do fogo, e ele cuida de você.",
       "painel": {
-        "titulo": "PAINEL 6: DESCIDA SEGURA",
+        "titulo": "PAINEL FINAL: FOGO DE SINALIZAÇÃO",
         "linhas": [
-          "Três pontos de apoio",
-          "Corda em rocha firme",
-          "Foco no próximo passo"
+          "Chama alta visível de longe",
+          "Lenha seca e fogo sem parar",
+          "Fumaça chama atenção melhor"
         ]
       }
     },
     {
       "id": 26,
       "dia": 26,
-      "temperatura_fora": -41,
-      "temperatura_dentro": -1,
-      "acao": "descendo",
-      "momento": "dia",
+      "temperatura_fora": -29,
+      "temperatura_dentro": 3,
+      "acao": "fogueira",
+      "momento": "noite",
       "nevasca": 0.4,
-      "fogo": 0.0,
+      "fogo": 1.0,
       "urso": false,
-      "narracao": "A trilha estreitou e a neve cedeu sob meu pé direito. Por um segundo, meu corpo ficou sobre o abismo. Cravei a lança e puxei o corpo de volta. Fiquei deitado na neve, respirando forte. O erro foi pequeno, mas o susto lembrou que o perigo ainda mandava ali."
+      "narracao": "Mantive a fogueira acesa durante toda a noite. O fogo secava a neve ao redor e esquentava minhas mãos. Coloquei pedras verdes na chama para criar fumaça densa. O céu escuro recebia aquela coluna branca. Mesmo cansado, continuei alimentando o sinal. A esperança agora tinha cor de fogo."
     },
     {
       "id": 27,
       "dia": 27,
-      "temperatura_fora": -39,
-      "temperatura_dentro": 0,
-      "acao": "descendo",
+      "temperatura_fora": -27,
+      "temperatura_dentro": 4,
+      "acao": "fogueira",
       "momento": "dia",
       "nevasca": 0.3,
-      "fogo": 0.0,
+      "fogo": 1.0,
       "urso": false,
-      "narracao": "Mais abaixo, o ar ficou um pouco menos cruel. Encontrei pegadas de animais e sinais de água sob o gelo. Isso queria dizer vida. Continuei descendo, seguindo a borda do penhasco com cuidado. A cada curva, a montanha parecia soltar um pouco o peso das minhas costas."
+      "narracao": "No vigésimo sétimo dia, a nevasca enfraqueceu. Consegui ver além dos icebergs pela primeira vez em semanas. A fogueira continuava enorme, e a fumaça subia reta. Verifiquei a linha de pesca e bebi gelo derretido. O horizonte estava vazio, mas eu não desisti do sinal mais uma vez."
     },
     {
       "id": 28,
       "dia": 28,
-      "temperatura_fora": -35,
-      "temperatura_dentro": 1,
-      "acao": "descendo",
+      "temperatura_fora": -25,
+      "temperatura_dentro": 5,
+      "acao": "fogueira",
       "momento": "tarde",
       "nevasca": 0.2,
-      "fogo": 0.0,
+      "fogo": 1.0,
       "urso": false,
-      "narracao": "O céu abriu em tons alaranjados e vi árvores no fundo do vale. Chorei em silêncio, sem parar de andar. Minhas pernas doíam, mas a esperança puxava meus passos. A descida ainda era tensa, porém agora havia um destino real diante dos meus olhos."
+      "narracao": "Preparei uma segunda fogueira mais afastada, para marcar a praia em dois pontos. A tarde ficou mais clara, e o gelo brilhava como vidro. Guardei madeira para a noite. Deixei a lança cravada na neve, apontando para o fogo. Se alguém olhasse, entenderia que havia alguém vivo ali."
     },
     {
       "id": 29,
       "dia": 29,
-      "temperatura_fora": -30,
-      "temperatura_dentro": 2,
-      "acao": "descendo",
-      "momento": "tarde",
-      "nevasca": 0.1,
-      "fogo": 0.0,
+      "temperatura_fora": -23,
+      "temperatura_dentro": 6,
+      "acao": "fogueira",
+      "momento": "noite",
+      "nevasca": 0.15,
+      "fogo": 1.0,
       "urso": false,
-      "narracao": "No penúltimo dia, alcancei uma encosta mais suave. O abismo ficou para trás e o som do vento diminuiu. Senti cheiro de pinho e terra molhada. Montei um último descanso rápido, comi o que sobrou e olhei para o vale. Amanhã, eu chegaria lá embaixo."
+      "narracao": "Última noite na ilha. Dormi perto do fogo, com a mão na madeira e o ouvido atento. O vento diminuiu tanto que eu conseguia ouvir o mar. Alimentei a chama antes de amanhecer e olhei para o horizonte. Cheiro de terra na brisa, algo que não existia antes."
     },
     {
       "id": 30,
       "dia": 30,
-      "temperatura_fora": -25,
-      "temperatura_dentro": 5,
+      "temperatura_fora": -22,
+      "temperatura_dentro": 7,
       "acao": "chegando",
       "momento": "amanhecer",
-      "nevasca": 0.1,
-      "fogo": 0.0,
+      "nevasca": 0.05,
+      "fogo": 0.8,
       "urso": false,
-      "narracao": "No dia trinta, o sol nasceu dourado sobre o vale seguro. Desci os últimos metros com as pernas tremendo e toquei o chão firme, coberto de arbustos. A montanha congelada ficou para trás. Eu sobrevivi ao topo, ao gelo e ao abismo. No vale, eu podia recomeçar."
+      "narracao": "Ao nascer do sol, vi um navio no horizonte. Agitei os braços e gritei até a voz falhar. O fogo queimava atrás de mim, marcando a praia. Uma lancha deixou o navio e veio em minha direção. O resgate chegava. No dia trinta, a ilha congelada me soltou."
     }
   ]
 }
