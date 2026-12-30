@@ -1,0 +1,60 @@
+{
+  "titulo": "Chute do Cleitinho vs Instinto Superior na Educação Física",
+  "canal": "Fator Impossível",
+  "duracao_alvo_segundos": 50.0,
+  "resolucao": [1080, 1920],
+  "fps": 30,
+  "voz": "pt-BR-AntonioNeural",
+  "velocidade_voz": "+12%",
+  "tom_voz": "+0Hz",
+  "cenas": [
+    {
+      "id": 1,
+      "acao": "quadra",
+      "narracao": "Você pisa na quadra e o barulho some. Todos te encaram sob o sol forte.",
+      "legenda": ["Você pisa na quadra", "e o barulho some.", "Todos te encaram", "sob o sol forte."]
+    },
+    {
+      "id": 2,
+      "acao": "cleitinho_prepara",
+      "narracao": "Cleitinho sorri, recua três passos e mira em você. O ar pesa na quadra.",
+      "legenda": ["Cleitinho sorri,", "recua e mira em você.", "O ar pesa", "na quadra."]
+    },
+    {
+      "id": 3,
+      "acao": "chute",
+      "narracao": "Ele chuta brutalmente. A bola vira um raio supersônico rumo à sua testa.",
+      "legenda": ["Ele chuta", "brutalmente.", "RAIO SUPERSÔNICO", "rumo à sua testa!"]
+    },
+    {
+      "id": 4,
+      "acao": "olhos_prateados",
+      "narracao": "Seus olhos ficam prateados. O som morre e o tempo desacelera.",
+      "legenda": ["Seus olhos ficam", "PRATEADOS.", "O tempo inteiro", "desacelera..."]
+    },
+    {
+      "id": 5,
+      "acao": "desvio_lento",
+      "narracao": "Sem piscar, você se inclina sozinho. A bola raspa milímetros do seu rosto.",
+      "legenda": ["Sem piscar,", "você se desvia sozinho.", "A bola raspa milímetros", "do seu rosto!"]
+    },
+    {
+      "id": 6,
+      "acao": "impacto_fundo",
+      "narracao": "A bola explode na parede atrás de você. Poeira e concreto saltam no ar.",
+      "legenda": ["A bola EXPLODE", "na parede atrás de você.", "Poeira e concreto", "saltam no ar!"]
+    },
+    {
+      "id": 7,
+      "acao": "choque_turma",
+      "narracao": "A escola inteira congela em choque. Cleitinho trava sem entender nada.",
+      "legenda": ["A escola inteira", "CONGELA em choque.", "Cleitinho trava", "sem entender nada."]
+    },
+    {
+      "id": 8,
+      "acao": "close_final",
+      "narracao": "Você pisca, volta ao normal e olha para eles. Ninguém esquecerá aquilo.",
+      "legenda": ["Você pisca, volta", "ao normal e olha pra eles.", "Ninguém esquecerá", "aquele instante."]
+    }
+  ]
+}

@@ -3,3 +3,4 @@ __pycache__/
 output/
 .sfxcache/
 .DS_Store
+output_short/
