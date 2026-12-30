@@ -37,4 +37,4 @@ python video_generator.py --no-sfx
 ```
 
 ## GitHub Actions
-O workflow `Render Video` pode ser disparado manualmente (workflow_dispatch) e publica o MP4 como artifact. Inputs opcionais: `scene`, `voice`, `rate`, `pitch` e `sfx`.
+O workflow `Render Video` pode ser disparado manualmente (workflow_dispatch) e publica o MP4 como artifact. Inputs opcionais: `scene`, `voice`, `rate`, `pitch` e `sfx`. 
